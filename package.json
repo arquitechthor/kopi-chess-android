@@ -1,0 +1,29 @@
+{
+  "name": "kopi-chess-android",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kopi Chess for Android: five bots, history and game review, fully offline",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "engine": "node scripts/copy-engine.mjs",
+    "dev": "npm run engine && vite",
+    "build": "npm run engine && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "sync": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "chessground": "^9.2.1",
+    "stockfish": "19.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

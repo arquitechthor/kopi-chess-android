@@ -1,0 +1,56 @@
+# Kopi Chess para Android
+
+Juega al ajedrez contra cinco bots en el móvil, **sin cuenta y sin internet**:
+la app ni siquiera pide permiso de red. Es una app nueva e independiente de
+[Kopi Chess para PC](https://github.com/arquitechthor/kopi-chess).
+
+**Instalar:** [APK más reciente](https://github.com/arquitechthor/kopi-chess-android/releases/download/android-latest/kopi-chess.apk)
+(versión de prueba, se recompila con cada cambio en `main`). Si tienes la app
+anterior, la que juega a través del PC, desinstálala antes.
+
+## Estado
+
+Prototipo (0.1.0). El plan está en [`docs/plan.md`](docs/plan.md).
+
+- [x] Reglas completas, comprobadas con *perft*
+- [x] Los cinco bots: Peón, Caballo, Alfil, Torre y Dama
+- [x] Las partidas se guardan y se retoman
+- [x] Medidor de velocidad del motor
+- [ ] Historial
+- [ ] Repaso de cada partida
+- [ ] Importar y exportar PGN
+
+## Cómo está hecho
+
+TypeScript y Capacitor, con arquitectura hexagonal:
+
+- `src/domain`: reglas, notación y partida. Sin dependencias.
+- `src/application`: casos de uso y puertos.
+- `src/adapters`: bots, Stockfish (WebAssembly en un Web Worker) y guardado.
+- `src/ui`: las pantallas, en español e inglés.
+- `src/main.ts`: donde se conecta todo.
+
+## Desarrollo
+
+Node 24:
+
+```bash
+npm ci
+npm run dev     # la app en el navegador
+npm test        # reglas, bots y partidas, con el Stockfish real
+npm run build   # comprobación de tipos y compilación
+```
+
+APK de prueba (JDK 21 y SDK de Android):
+
+```bash
+npm run sync
+cd android && ./gradlew assembleDebug
+```
+
+La CI, además, instala el APK en un emulador sin red y comprueba que la app
+abre y que Stockfish arranca.
+
+## Licencia
+
+[GPL-3.0](LICENSE), como Stockfish y Chessground. Ver [`NOTICE`](NOTICE).

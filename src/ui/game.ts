@@ -1,0 +1,177 @@
+import { Chessground } from 'chessground';
+import type { Key } from 'chessground/types';
+import type { PromotionType } from '../domain/chess/types';
+import type { Game } from '../domain/game/game';
+import { cgColor, destinations, moveRows, promotions } from './board';
+import type { Screen } from './context';
+import { bar, el } from './dom';
+import { localSan, type T } from './i18n';
+
+/** The quick bots answer in no time: wait a little, so the person sees each move happen. */
+const MIN_THINKING_MS = 450;
+
+const PIECE_GLYPHS: Readonly<Record<PromotionType, string>> = { q: '♛', r: '♜', b: '♝', n: '♞' };
+
+export const showGame = (id: string): Screen => (context) => {
+  const { app, t, play, back, replace } = context;
+  const found = play.find(id);
+  if (!found) {
+    replace({ name: 'home' });
+    return () => undefined;
+  }
+  let game: Game = found;
+  let left = false;
+  let failed = false;
+  const botName = t(`bot.${game.bot}`);
+
+  const boardElement = el('div', { className: 'board' });
+  boardElement.setAttribute('aria-label', t('game.board'));
+  const status = el('p', { className: 'status' });
+  status.setAttribute('role', 'status');
+  const moves = el('ol', { className: 'moves' });
+  moves.setAttribute('aria-label', t('game.moves'));
+  const resign = el('button', { type: 'button', className: 'danger' }, t('game.resign'));
+  const retry = el('button', { type: 'button', className: 'primary' }, t('game.retry'));
+  const again = el('button', { type: 'button', className: 'primary' }, t('game.again'));
+  const home = el('button', { type: 'button', onclick: back }, t('common.back'));
+  const dialog = el('dialog');
+
+  app.replaceChildren(
+    bar(t('game.versus', botName), t('common.back'), back),
+    el('div', { className: 'board-wrap' }, boardElement),
+    status,
+    el('div', { className: 'actions' }, retry, again, home, resign),
+    moves,
+    dialog);
+
+  const board = Chessground(boardElement, {
+    orientation: cgColor(game.humanColor),
+    animation: { enabled: true, duration: 200 },
+    premovable: { enabled: false },
+    drawable: { enabled: false },
+    highlight: { lastMove: true, check: true },
+    movable: { free: false, showDests: true, events: { after: (from, to) => void onHumanMove(from, to) } },
+  });
+
+  function render(): void {
+    const last = game.moves[game.moves.length - 1]?.uci;
+    board.set({
+      fen: game.position.placement(),
+      turnColor: cgColor(game.position.sideToMove),
+      check: game.position.isInCheck(),
+      lastMove: last ? [last.slice(0, 2) as Key, last.slice(2, 4) as Key] : undefined,
+      movable: game.isHumanTurn
+        ? { color: cgColor(game.humanColor), dests: destinations(game.position) }
+        : { color: undefined, dests: new Map() },
+    });
+    status.textContent = statusLine();
+    status.classList.toggle('final', game.isOver);
+    status.classList.toggle('thinking', !game.isOver && !game.isHumanTurn && !failed);
+    resign.hidden = game.isOver;
+    again.hidden = home.hidden = !game.isOver;
+    retry.hidden = !failed;
+    moves.replaceChildren(...moveRows(game.moves).map((row) => el('li', {},
+      el('span', { className: 'number' }, `${row.number}.`),
+      el('span', {}, localSan(row.white, context.lang)),
+      el('span', {}, localSan(row.black, context.lang)))));
+    moves.scrollTop = moves.scrollHeight;
+  }
+
+  function statusLine(): string {
+    if (game.outcome) return outcomeLine(game, t);
+    if (failed) return t('game.botFailed', botName);
+    if (!game.isHumanTurn) return t('game.thinking', botName);
+    return t(game.position.isInCheck() ? 'game.yourTurnCheck' : 'game.yourTurn');
+  }
+
+  async function onHumanMove(from: string, to: string): Promise<void> {
+    const options = promotions(game.position, from, to);
+    let uci = from + to;
+    if (options.length > 0) {
+      const piece = await askPromotion(options);
+      if (left || game.isOver) return;
+      if (!piece) {
+        render(); // puts the pawn back
+        return;
+      }
+      uci += piece;
+    }
+    game = play.humanMove(game, uci);
+    render();
+    void botTurn();
+  }
+
+  async function botTurn(): Promise<void> {
+    if (game.isOver || game.isHumanTurn) return;
+    failed = false;
+    render();
+    const asked = game;
+    const isCurrent = (): boolean => !left && game === asked;
+    // Let the person's own move be drawn before a bot that thinks on this thread.
+    const pause = new Promise((resolve) => setTimeout(resolve, MIN_THINKING_MS));
+    try {
+      if (game.bot === 'PAWN' || game.bot === 'KNIGHT') await pause;
+      const next = await play.botMove(asked, isCurrent);
+      if (!next) return;
+      await pause;
+      if (left) return;
+      game = next;
+    } catch (error) {
+      if (!isCurrent()) return;
+      console.error('bot move failed', error);
+      failed = true;
+    }
+    render();
+  }
+
+  function askPromotion(options: readonly PromotionType[]): Promise<PromotionType | null> {
+    return ask(t('game.promotion'), 'promotion', options.map((piece) => {
+      const button = el('button', { type: 'button', className: `piece ${cgColor(game.humanColor)}`, value: piece },
+        PIECE_GLYPHS[piece] + '\uFE0E');
+      button.setAttribute('aria-label', t(`piece.${piece}`));
+      return button;
+    })) as Promise<PromotionType | null>;
+  }
+
+  /** A modal question: the value of the button pressed, or null if it was dismissed. */
+  function ask(question: string, className: string, buttons: HTMLButtonElement[]): Promise<string | null> {
+    return new Promise((resolve) => {
+      dialog.className = className;
+      dialog.returnValue = '';
+      for (const button of buttons) button.onclick = () => dialog.close(button.value);
+      dialog.replaceChildren(el('p', {}, question), el('div', { className: 'answers' }, ...buttons));
+      dialog.onclose = () => resolve(dialog.returnValue || null);
+      dialog.showModal();
+    });
+  }
+
+  resign.onclick = async () => {
+    const answer = await ask(t('game.resignAsk'), 'confirm', [
+      el('button', { type: 'button', value: '' }, t('common.cancel')),
+      el('button', { type: 'button', value: 'resign', className: 'danger' }, t('game.resign')),
+    ]);
+    if (answer !== 'resign' || left || game.isOver) return;
+    game = play.resign(game);
+    failed = false;
+    context.stopEngine();
+    render();
+  };
+  retry.onclick = () => void botTurn();
+  again.onclick = () => replace({ name: 'game', id: play.start(game.humanColor === 'w' ? 'b' : 'w', game.bot).id });
+
+  render();
+  void botTurn();
+
+  return () => {
+    left = true;
+    context.stopEngine();
+    if (dialog.open) dialog.close();
+    board.destroy();
+  };
+};
+
+export function outcomeLine(game: Pick<Game, 'outcome' | 'humanColor'>, t: T): string {
+  const { winner, termination } = game.outcome!;
+  const key = winner === null ? 'outcome.draw' : winner === game.humanColor ? 'outcome.win' : 'outcome.lose';
+  return t(key, t(`termination.${termination}`));
+}

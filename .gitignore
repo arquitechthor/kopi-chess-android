@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+public/engine/
+*.apk
+*.aab
+*.keystore
+*.jks
+!android/app/debug.keystore
+keystore.properties
