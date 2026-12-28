@@ -12,6 +12,11 @@ type ColorChoice = Color | 'random';
 export const showHome: Screen = ({ app, t, play, go }) => {
   const last = lastChoice();
   const games = play.inProgress();
+  const records = play.records();
+  const recordLine = (bot: BotProfile): string[] => {
+    const { won, lost, drawn } = records[bot];
+    return won + lost + drawn > 0 ? [t('home.record', String(won), String(lost), String(drawn))] : [];
+  };
 
   const resume = el('section', { hidden: games.length === 0 },
     el('h2', {}, t('home.resume')),
@@ -23,7 +28,8 @@ export const showHome: Screen = ({ app, t, play, go }) => {
   const bots = BOTS.map((bot) => el('label', { className: 'option' },
     el('input', { type: 'radio', name: 'bot', value: bot, checked: bot === last.bot }),
     el('span', { className: 'glyph', ariaHidden: 'true' }, GLYPHS[bot] + TEXT_STYLE),
-    el('span', { className: 'option-text' }, el('strong', {}, t(`bot.${bot}`)), el('small', {}, t(`bot.${bot}.about`)))));
+    el('span', { className: 'option-text' }, el('strong', {}, t(`bot.${bot}`)), el('small', {}, t(`bot.${bot}.about`)),
+      ...recordLine(bot).map((line) => el('small', { className: 'record' }, line)))));
   const colors = (['w', 'random', 'b'] as const).map((color) => el('label', {},
     el('input', { type: 'radio', name: 'color', value: color, checked: color === last.color }),
     el('span', {}, t(`color.${color}`))));

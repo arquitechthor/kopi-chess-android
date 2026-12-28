@@ -11,15 +11,17 @@ móvil: sin cuenta Kopi y sin conexión.
 | D2 | El repaso tiene un solo modo, el profundo: 1 millón de nodos por posición y 2 líneas, como en el PC. Puede ser lento; se muestra el progreso. |
 | D3 | Un repaso hecho se guarda y no se repite. |
 | D4 | Se importa y exporta PGN. |
-| D5 | Sin permiso de internet. |
-| D6 | Mismo identificador que la app anterior (`com.arquitechthor.kopichess`), que no se publicará en Google Play. |
+| D5 | Las estadísticas contra cada bot (ganadas, perdidas, tablas) salen de las partidas terminadas; abandonar cuenta como derrota. |
+| D6 | Sin permiso de internet. |
+| D7 | Mismo identificador que la app anterior (`com.arquitechthor.kopichess`), que no se publicará en Google Play. |
 
 ## Fases
 
 1. **Prototipo jugable** (hecho): reglas, cinco bots, guardar y retomar, medidor
    de velocidad. Falta medir en un móvil real.
 2. **Historial:** pasar las partidas a SQLite; lista con filtros por bot y
-   resultado; ver una partida jugada a jugada; borrar.
+   resultado; ver una partida jugada a jugada; borrar (sin que cambien las
+   estadísticas).
 3. **Repaso:** portar el clasificador, la precisión y las aperturas. Cada
    posición se guarda al terminar, para seguir donde estaba si Android cierra
    la app. Se guarda también la versión del motor y los ajustes.

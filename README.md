@@ -15,6 +15,7 @@ Prototipo (0.1.0). El plan está en [`docs/plan.md`](docs/plan.md).
 - [x] Reglas completas, comprobadas con *perft*
 - [x] Los cinco bots: Peón, Caballo, Alfil, Torre y Dama
 - [x] Las partidas se guardan y se retoman
+- [x] Ganadas, perdidas y tablas contra cada bot
 - [x] Medidor de velocidad del motor
 - [ ] Historial
 - [ ] Repaso de cada partida

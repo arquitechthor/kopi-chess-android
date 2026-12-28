@@ -1,6 +1,13 @@
 import type { Color } from '../domain/chess/types';
-import { Game, type BotProfile } from '../domain/game/game';
+import { BOTS, Game, type BotProfile } from '../domain/game/game';
 import type { BotPlayer, GameRepository } from './ports';
+
+/** The person's finished games against one bot. */
+export interface BotRecord {
+  readonly won: number;
+  readonly lost: number;
+  readonly drawn: number;
+}
 
 /** Starting, resuming and playing games against the bots. Every change is saved before it is returned. */
 export class PlayGames {
@@ -24,6 +31,20 @@ export class PlayGames {
         return []; // a damaged record is not worth blocking the app
       }
     });
+  }
+
+  /** How the person has done against each bot, resignations included. */
+  records(): Readonly<Record<BotProfile, BotRecord>> {
+    const records = Object.fromEntries(BOTS.map((bot) => [bot, { won: 0, lost: 0, drawn: 0 }])) as
+      Record<BotProfile, { won: number; lost: number; drawn: number }>;
+    for (const { bot, humanColor, outcome } of this.games.all()) {
+      const record = records[bot];
+      if (!outcome || !record) continue;
+      if (outcome.winner === null) record.drawn++;
+      else if (outcome.winner === humanColor) record.won++;
+      else record.lost++;
+    }
+    return records;
   }
 
   find(id: string): Game | undefined {

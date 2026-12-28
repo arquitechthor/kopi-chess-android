@@ -94,6 +94,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .option input, .segmented input { position: absolute; opacity: 0; }
 .option-text { display: grid; }
 .option small { color: var(--text-muted); font-size: 0.85rem; }
+.option .record { color: var(--text); font-variant-numeric: tabular-nums; }
 .option:has(input:checked) { background: var(--surface-raised); box-shadow: inset 0 0 0 2px var(--cyan); }
 .option:has(input:checked) .glyph { color: var(--cyan); }
 .option:has(input:focus-visible) { outline: 2px solid var(--text); }

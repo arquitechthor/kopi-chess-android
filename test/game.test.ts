@@ -78,6 +78,23 @@ test('moves are saved as they are played, and a late bot answer is dropped', asy
   expect(games.all()).toHaveLength(1);
 });
 
+test('the record against each bot counts finished games only', () => {
+  const data = new Map<string, string>();
+  const games = new LocalGames({ getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) });
+  const play = new PlayGames({ chooseMove: async () => '' }, games, () => NOW, () => String(data.size));
+  const save = (id: string, humanColor: 'w' | 'b', moves: string[]): void =>
+    games.save(moves.reduce((game, uci) => game.play(uci, NOW), Game.start(id, humanColor, 'ROOK', NOW)).toRecord());
+  const mate = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
+  const shuffle = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+  save('won', 'b', mate);
+  save('lost', 'w', mate);
+  save('drawn', 'w', [...shuffle, ...shuffle]);
+  save('unfinished', 'w', ['e2e4']);
+  games.save(Game.start('resigned', 'w', 'ROOK', NOW).resign(NOW).toRecord());
+  expect(play.records().ROOK).toEqual({ won: 1, lost: 2, drawn: 1 });
+  expect(play.records().PAWN).toEqual({ won: 0, lost: 0, drawn: 0 });
+});
+
 test('Spanish piece letters, and the same placeholders in both languages', () => {
   expect(localSan('Nf3', 'es')).toBe('Cf3');
   expect(localSan('exd8=Q+', 'es')).toBe('exd8=D+');

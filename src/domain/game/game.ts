@@ -32,6 +32,8 @@ export interface GameRecord {
   readonly startedAt: string;
   readonly finishedAt: string | null;
   readonly resigned: boolean;
+  /** Kept beside the moves so that lists and records need not replay every game. */
+  readonly outcome: Outcome | null;
   readonly moves: readonly string[];
 }
 
@@ -70,6 +72,7 @@ export class Game {
       startedAt: this.startedAt,
       finishedAt: this.finishedAt,
       resigned: this.outcome?.termination === 'RESIGNATION',
+      outcome: this.outcome,
       moves: this.moves.map((move) => move.uci),
     };
   }
