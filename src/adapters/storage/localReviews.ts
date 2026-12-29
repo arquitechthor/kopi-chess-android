@@ -23,6 +23,10 @@ export class LocalReviews implements ReviewRepository {
     this.change(gameId, (review) => ({ ...review!, result }));
   }
 
+  async put(gameId: string, review: StoredReview): Promise<void> {
+    this.change(gameId, () => review);
+  }
+
   async unfinished(): Promise<readonly string[]> {
     return Object.entries(this.all()).filter(([, review]) => !review.result).map(([gameId]) => gameId);
   }

@@ -2,6 +2,8 @@ import { Position } from '../domain/chess/position';
 
 /** One deep search, as the review will do for every position of a game. */
 export interface DeepSearch {
+  readonly nodes: number;
+  name(): Promise<string>;
   /** Searches one position with the review's budget. */
   analyse(position: Position): Promise<unknown>;
   /** Ends the engine, and the search it may be running. */

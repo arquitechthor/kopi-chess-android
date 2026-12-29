@@ -38,10 +38,10 @@ function draw({ app, t, play, go }: Context, games: readonly Game[], records: Bo
 
   const resume = el('section', { hidden: games.length === 0 },
     el('h2', {}, t('home.resume')),
-    el('ul', { className: 'games' }, ...games.map((game) => el('li', {},
+    el('ul', { className: 'games' }, ...games.flatMap((game) => (game.bot ? [{ game, bot: game.bot }] : [])).map(({ game, bot }) => el('li', {},
       el('button', { type: 'button', className: 'choice', onclick: () => go({ name: 'game', id: game.id }) },
-        botGlyph(game.bot),
-        t('home.gameLine', t(`bot.${game.bot}`), t(`color.${game.humanColor}`).toLowerCase(), String(game.position.fullmoveNumber)))))));
+        botGlyph(bot),
+        t('home.gameLine', t(`bot.${bot}`), t(`color.${game.humanColor}`).toLowerCase(), String(game.position.fullmoveNumber)))))));
 
   const bots = BOTS.map((bot) => el('label', { className: 'option' },
     el('input', { type: 'radio', name: 'bot', value: bot, checked: bot === last.bot }),

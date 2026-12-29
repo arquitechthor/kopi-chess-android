@@ -30,17 +30,17 @@ export class LocalGames implements GameRepository {
   async finished({ bot, result }: FinishedFilter, offset: number, limit: number): Promise<readonly FinishedGame[]> {
     const reviews = new LocalReviews(this.storage).all();
     return this.kept()
-      .filter((game) => game.finishedAt && (!bot || game.bot === bot) && (!result || resultOf(game) === result))
+      .filter((game) => game.finishedAt && (!bot || (bot === 'IMPORTED' ? game.imported : game.bot === bot)) && (!result || resultOf(game) === result))
       .sort((a, b) => b.finishedAt!.localeCompare(a.finishedAt!) || a.id.localeCompare(b.id))
       .slice(offset, offset + limit)
-      .map((game) => ({ ...game, accuracy: reviews[game.id]?.result?.accuracy[game.humanColor] ?? null }));
+      .map((game) => ({ ...game, accuracy: game.imported ? null : reviews[game.id]?.result?.accuracy[game.humanColor] ?? null }));
   }
 
   async records(): Promise<BotRecords> {
     const records = emptyRecords();
     for (const game of this.all()) {
       const result = resultOf(game);
-      if (result && records[game.bot]) records[game.bot][result]++;
+      if (result && game.bot && records[game.bot]) records[game.bot][result]++;
     }
     return records;
   }

@@ -1,6 +1,7 @@
 import { emptyRecords, type BotRecords, type FinishedFilter, type FinishedGame, type GameRepository } from '../../application/ports';
+import type { PgnResult } from '../../domain/chess/pgn';
 import type { Color } from '../../domain/chess/types';
-import { resultOf, type BotProfile, type GameRecord, type Termination } from '../../domain/game/game';
+import { resultOf, type BotProfile, type GameRecord, type Imported, type Termination } from '../../domain/game/game';
 import type { Database, Statement, Value } from './database';
 
 /** One entry per version of the schema, applied in order. Never edit one that has shipped: add another. */
@@ -42,11 +43,35 @@ const MIGRATIONS: readonly (readonly string[])[] = [
        PRIMARY KEY (game_id, ply)
      )`,
   ],
+  // Imported games: no bot, and what the PGN said, as JSON. SQLite cannot
+  // loosen a column, so the table is made again.
+  [
+    'ALTER TABLE game RENAME TO game_v2',
+    `CREATE TABLE game (
+       id          TEXT PRIMARY KEY NOT NULL,
+       human_color TEXT NOT NULL CHECK (human_color IN ('w', 'b')),
+       bot         TEXT,
+       imported    TEXT,
+       started_at  TEXT NOT NULL,
+       finished_at TEXT,
+       result      TEXT CHECK (result IN ('won', 'lost', 'drawn')),
+       termination TEXT,
+       moves       TEXT NOT NULL,
+       deleted     INTEGER NOT NULL DEFAULT 0,
+       CHECK ((bot IS NULL) = (imported IS NOT NULL)),
+       CHECK (imported IS NOT NULL
+              OR ((finished_at IS NULL) = (result IS NULL) AND (result IS NULL) = (termination IS NULL)))
+     )`,
+    `INSERT INTO game (id, human_color, bot, started_at, finished_at, result, termination, moves, deleted)
+       SELECT id, human_color, bot, started_at, finished_at, result, termination, moves, deleted FROM game_v2`,
+    'DROP TABLE game_v2',
+    'CREATE INDEX game_finished_at ON game (finished_at)',
+  ],
 ];
 
 // Two statements instead of an upsert: before Android 11, its SQLite has no ON CONFLICT DO UPDATE.
-const INSERT = `INSERT OR IGNORE INTO game (id, human_color, bot, started_at, moves) VALUES (?, ?, ?, ?, '')`;
-const UPDATE = 'UPDATE game SET finished_at = ?, result = ?, termination = ?, moves = ? WHERE id = ?';
+const INSERT = `INSERT OR IGNORE INTO game (id, human_color, bot, imported, started_at, moves) VALUES (?, ?, ?, ?, ?, '')`;
+const UPDATE = 'UPDATE game SET finished_at = ?, result = ?, termination = ?, moves = ?, deleted = 0 WHERE id = ?';
 
 export class SqliteGames implements GameRepository {
   private constructor(private readonly database: Database) {}
@@ -82,7 +107,9 @@ export class SqliteGames implements GameRepository {
   async finished({ bot, result }: FinishedFilter, offset: number, limit: number): Promise<readonly FinishedGame[]> {
     const conditions = ['finished_at IS NOT NULL', 'deleted = 0'];
     const params: string[] = [];
-    if (bot) {
+    if (bot === 'IMPORTED') {
+      conditions.push('imported IS NOT NULL');
+    } else if (bot) {
       conditions.push('bot = ?');
       params.push(bot);
     }
@@ -91,7 +118,7 @@ export class SqliteGames implements GameRepository {
       params.push(result);
     }
     const rows = await this.database.query(
-      `SELECT game.*, CASE human_color WHEN 'w' THEN white_accuracy ELSE black_accuracy END AS accuracy
+      `SELECT game.*, CASE WHEN imported IS NOT NULL THEN NULL WHEN human_color = 'w' THEN white_accuracy ELSE black_accuracy END AS accuracy
        FROM game LEFT JOIN review ON review.game_id = game.id WHERE ${conditions.join(' AND ')} ORDER BY finished_at DESC, id
        LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)`,
       [...params, String(limit), String(offset)]);
@@ -121,20 +148,25 @@ export class SqliteGames implements GameRepository {
 
 function saveStatements(game: GameRecord): Statement[] {
   return [
-    { sql: INSERT, params: [game.id, game.humanColor, game.bot, game.startedAt] },
+    { sql: INSERT, params: [game.id, game.humanColor, game.bot, game.imported && JSON.stringify(game.imported), game.startedAt] },
     { sql: UPDATE, params: [game.finishedAt, resultOf(game), game.outcome?.termination ?? null, game.moves.join(' '), game.id] },
   ];
 }
 
+const winnerOf = (result: PgnResult): Color | null => (result === '1-0' ? 'w' : result === '0-1' ? 'b' : null);
+
 function toRecord(row: Record<string, Value>): GameRecord {
+  const imported = row['imported'] ? (JSON.parse(String(row['imported'])) as Imported) : null;
   const humanColor = row['human_color'] as Color;
   const termination = row['termination'] as Termination | null;
-  const winner = row['result'] === 'drawn' ? null : row['result'] === 'won' ? humanColor : humanColor === 'w' ? 'b' : 'w';
+  const winner = imported ? winnerOf(imported.result)
+    : row['result'] === 'drawn' ? null : row['result'] === 'won' ? humanColor : humanColor === 'w' ? 'b' : 'w';
   const moves = String(row['moves']);
   return {
     id: String(row['id']),
     humanColor,
-    bot: row['bot'] as BotProfile,
+    bot: row['bot'] as BotProfile | null,
+    imported,
     startedAt: String(row['started_at']),
     finishedAt: row['finished_at'] === null ? null : String(row['finished_at']),
     resigned: termination === 'RESIGNATION',

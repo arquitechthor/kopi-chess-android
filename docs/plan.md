@@ -25,8 +25,10 @@ móvil: sin cuenta Kopi y sin conexión.
 3. **Repaso** (hecho): portar el clasificador, la precisión y las aperturas. Cada
    posición se guarda al terminar, para seguir donde estaba si Android cierra
    la app. Se guarda también la versión del motor y los ajustes.
-4. **PGN:** importar y exportar. Al exportar una partida repasada, las
+4. **PGN** (hecho): importar y exportar. Al exportar una partida repasada, las
    evaluaciones van como comentarios `[%eval]`, para no repetir el repaso al
-   importarla en otro móvil.
+   importarla en otro móvil. Las etiquetas `Kopi…` y `[%line]` son nuestras; otros
+   programas las ignoran. Las partidas ajenas no cuentan en las estadísticas. No
+   se importan partidas que empiezan en otra posición (etiqueta `FEN`).
 5. **Publicación:** recalibrar los bots con el motor *lite*, firma y ficha de
    Google Play.

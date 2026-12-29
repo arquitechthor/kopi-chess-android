@@ -10,11 +10,14 @@ import { LocalReviews } from './adapters/storage/localReviews';
 import { openSqliteGames } from './adapters/storage/openGames';
 import { SqliteReviews } from './adapters/storage/sqliteReviews';
 import { readIndex } from './adapters/openings/openingBook';
+import { androidExporter, browserExporter } from './adapters/textExporter';
 import { keepScreenOn } from './adapters/screen';
 import { StockfishReview } from './adapters/stockfish/stockfishReview';
 import { UciEngine, type UciTransport } from './adapters/stockfish/uciEngine';
 import { workerTransport } from './adapters/stockfish/workerTransport';
 import type { GameRepository, OpeningBook, ReviewRepository } from './application/ports';
+import { ExportGames } from './application/exportGames';
+import { ImportGames } from './application/importGames';
 import { PlayGames } from './application/playGames';
 import { ReviewGames } from './application/reviewGames';
 import type { Context, Route, Screen } from './ui/context';
@@ -22,6 +25,7 @@ import { showGame } from './ui/game';
 import { showHome } from './ui/home';
 import { showHistory } from './ui/history';
 import { pickLang, translator } from './ui/i18n';
+import { showImport } from './ui/import';
 import { showReplay } from './ui/replay';
 import { showSpeed } from './ui/speed';
 
@@ -50,6 +54,8 @@ function screenFor(route: Route): Screen {
       return showHistory;
     case 'replay':
       return showReplay(route.id);
+    case 'import':
+      return showImport;
     case 'speed':
       return showSpeed;
   }
@@ -89,6 +95,9 @@ async function start(): Promise<void> {
     lang,
     play: new PlayGames(new KopiBots(engine), games, now, () => crypto.randomUUID()),
     games,
+    exportGames: new ExportGames(games, reviews),
+    importGames: new ImportGames(games, reviews, loadBook, now),
+    exporter: Capacitor.isNativePlatform() ? androidExporter() : browserExporter(),
     review,
     deepSearch: reviewEngine(),
     stopEngine: () => engine.stop(),

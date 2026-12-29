@@ -10,7 +10,7 @@ anterior, la que juega a través del PC, desinstálala antes.
 
 ## Estado
 
-En desarrollo (0.3.1). El plan está en [`docs/plan.md`](docs/plan.md).
+En desarrollo (0.4.0). El plan está en [`docs/plan.md`](docs/plan.md).
 
 - [x] Reglas completas, comprobadas con *perft*
 - [x] Los cinco bots: Peón, Caballo, Alfil, Torre y Dama
@@ -19,7 +19,7 @@ En desarrollo (0.3.1). El plan está en [`docs/plan.md`](docs/plan.md).
 - [x] Medidor de velocidad del motor
 - [x] Historial en SQLite: filtrar, ver jugada a jugada y borrar
 - [x] Repaso: veredicto de cada jugada, la mejor alternativa, precisión, apertura y gráfica
-- [ ] Importar y exportar PGN
+- [x] Importar y exportar PGN, con el repaso incluido
 
 ## Cómo está hecho
 
@@ -53,7 +53,8 @@ cd android && ./gradlew assembleDebug
 
 La CI, además, instala el APK en un emulador sin red y comprueba que la app
 abre, que Stockfish arranca y que una partida sigue ahí tras cerrarla
-y que se repasa.
+que se repasa y que se
+exporta.
 
 ## Licencia
 

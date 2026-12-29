@@ -21,8 +21,9 @@ const BOT_GLYPHS: Readonly<Record<BotProfile, string>> = { PAWN: '♟', KNIGHT: 
 /** Asks for the plain glyph, never the emoji. */
 export const TEXT_STYLE = '\uFE0E';
 
-export function botGlyph(bot: BotProfile): HTMLElement {
-  return el('span', { className: 'glyph', ariaHidden: 'true' }, BOT_GLYPHS[bot] + TEXT_STYLE);
+/** The bot's piece; a king for an imported game. */
+export function botGlyph(bot: BotProfile | null): HTMLElement {
+  return el('span', { className: 'glyph', ariaHidden: 'true' }, (bot ? BOT_GLYPHS[bot] : '♚') + TEXT_STYLE);
 }
 
 /** A modal question: the value of the button pressed, or null if it was dismissed. */

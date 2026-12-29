@@ -4,11 +4,14 @@ import type { Key } from 'chessground/types';
 import type { StoredReview } from '../application/ports';
 import type { Evaluation } from '../domain/analysis/evaluation';
 import { CATEGORIES, reviewMoves, type Category, type MoveReview } from '../domain/analysis/review';
+import { opposite } from '../domain/chess/types';
 import { lineToSan } from '../domain/chess/san';
 import type { Game } from '../domain/game/game';
 import { cgColor, moveRows } from './board';
 import type { Context, Screen } from './context';
 import { ask, bar, el } from './dom';
+import { exportPgn } from './exportDialog';
+import { gameTitle, playerNames } from './names';
 import { evalGraph, type EvalGraph } from './evalGraph';
 import { localSan, outcomeLine, type Lang } from './i18n';
 import { openingName } from './openingNames';
@@ -95,11 +98,26 @@ function draw(context: Context, game: Game, found: StoredReview | undefined): ()
     }
   };
 
+  const note = el('p', { className: 'help' });
+  note.setAttribute('role', 'status');
+  const share = el('button', { type: 'button', className: 'wide' }, t('replay.export'));
+  share.onclick = async () => {
+    try {
+      const pgn = await context.exportGames.one(game.id);
+      if (left) return;
+      const name = `kopi-chess-${(game.imported ? game.id : game.startedAt.slice(0, 16)).replace(/[^\w]+/g, '-')}.pgn`;
+      note.textContent = await exportPgn(context, dialog, t('export.one'), name, pgn);
+    } catch (error) {
+      console.error('export failed', error);
+      note.textContent = t('export.failed');
+    }
+  };
+
   app.replaceChildren(
-    bar(t('game.versus', t(`bot.${game.bot}`)), t('common.back'), back),
+    bar(gameTitle(game, t), t('common.back'), back),
     el('div', { className: 'board-wrap pinned' }, boardElement),
     el('div', { className: 'steps' }, first, previous, next, end),
-    detail, panel, outcome, moves, remove, dialog);
+    detail, panel, outcome, moves, share, note, remove, dialog);
 
   const board = Chessground(boardElement, {
     orientation: cgColor(game.humanColor),
@@ -210,12 +228,12 @@ function draw(context: Context, game: Game, found: StoredReview | undefined): ()
     const percent = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const count = (category: Category, parity: number): number =>
       reviews.filter((move, index) => index % 2 === parity && move.category === category).length;
-    const sides = [game.humanColor, game.humanColor === 'w' ? 'b' : 'w'] as const; // the person first
-    const names = [t('review.you'), t(`bot.${game.bot}`)];
+    const sides = [game.humanColor, opposite(game.humanColor)]; // the person first
+    const names = sides.map((side) => playerNames(game, t)[side]);
     const row = (header: HTMLElement | string, values: string[]): HTMLElement =>
       el('tr', {}, el('th', { scope: 'row' }, header), ...values.map((value) => el('td', {}, value)));
     const rows = [
-      row(t('review.accuracy'), sides.map((side) => (accuracy[side] === null ? '–' : `${percent.format(accuracy[side])} %`))),
+      row(t('review.accuracy'), sides.map((side) => (accuracy[side] === null ? '–' : `${percent.format(accuracy[side]!)} %`))),
       ...CATEGORIES.map((category) => ({ category, counts: sides.map((side) => count(category, side === 'w' ? 0 : 1)) }))
         .filter(({ counts }) => counts.some((value) => value > 0))
         .map(({ category, counts }) => row(

@@ -17,13 +17,21 @@ export function emptyRecords(): BotRecords {
 }
 
 export interface FinishedFilter {
-  readonly bot?: BotProfile;
+  readonly bot?: BotProfile | 'IMPORTED';
   readonly result?: Result;
 }
 
 export interface FinishedGame extends GameRecord {
-  /** The person's accuracy, once the game is reviewed. */
+  /** The person's accuracy, once the game is reviewed. Never for an imported one. */
   readonly accuracy: number | null;
+}
+
+/** Takes a text out of the app: to a file, to another app or to the clipboard. */
+export interface TextExporter {
+  /** False if the person changed their mind. */
+  save(name: string, text: string): Promise<boolean>;
+  share(name: string, text: string): Promise<void>;
+  copy(text: string): Promise<void>;
 }
 
 export interface GameRepository {
@@ -81,6 +89,8 @@ export interface ReviewRepository {
   begin(gameId: string, engine: string, nodes: number, now: string): Promise<void>;
   addVerdict(gameId: string, ply: number, verdict: Verdict): Promise<void>;
   complete(gameId: string, result: ReviewResult): Promise<void>;
+  /** Keeps a finished review from elsewhere, in place of any other. */
+  put(gameId: string, review: StoredReview): Promise<void>;
   /** The games whose review was started and not finished, oldest first. */
   unfinished(): Promise<readonly string[]>;
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the APK on the running emulator, with no network, and checks that
 # Stockfish starts inside the app, that a game is still there after closing it
-# and that a finished game is reviewed.
+# that a finished game is reviewed, and that it can be copied and shared as PGN.
 set -euo pipefail
 APK=$1
 PACKAGE=com.arquitechthor.kopichess
@@ -21,6 +21,16 @@ wait_for() {
     sleep 2
   done
   fail "Not in the log: $1"
+}
+
+# Waits for a text on the screen.
+see() {
+  for _ in $(seq 10); do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    if adb exec-out cat /sdcard/ui.xml | grep -q "text=\"$1\""; then return 0; fi
+    sleep 2
+  done
+  fail "Not on the screen: $1"
 }
 
 # Taps the middle of the last control with this exact text (a dialog's buttons come last).
@@ -84,4 +94,21 @@ wait_for 'review done: 2 positions'
 sleep 2
 adb exec-out screencap -p > smoke/review.png
 grep -q 'the screen may go off' smoke/logcat.txt && fail 'The screen is not kept on'
-echo '::notice::Offline: Stockfish starts, the game is still there after closing the app, and it is reviewed'
+
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+tap 'Game history'
+sleep 2
+tap 'Export these'
+sleep 2
+tap 'Copy'
+see 'Copied.'
+tap 'Export these'
+sleep 2
+tap 'Share'
+sleep 4
+adb exec-out screencap -p > smoke/share.png
+adb shell run-as $PACKAGE sh -c "'cat cache/shared/*.pgn'" > smoke/shared.pgn
+grep -q 'KopiReviewed' smoke/shared.pgn || fail 'The shared PGN has no review'
+adb shell dumpsys activity activities | grep -qiE 'topResumedActivity.*(chooser|resolver)' || fail 'The share sheet did not open'
+echo '::notice::Offline: Stockfish starts, games survive closing the app, are reviewed, copied and shared'

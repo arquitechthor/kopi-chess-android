@@ -1,7 +1,7 @@
 import { Chessground } from 'chessground';
 import type { Key } from 'chessground/types';
 import type { PromotionType } from '../domain/chess/types';
-import type { Game } from '../domain/game/game';
+import type { BotProfile, Game } from '../domain/game/game';
 import { cgColor, destinations, moveRows, promotions } from './board';
 import type { Context, Screen } from './context';
 import { ask, bar, el, TEXT_STYLE } from './dom';
@@ -18,7 +18,7 @@ export const showGame = (id: string): Screen => (context) => {
   let leave = (): void => undefined;
   play.find(id).then((game) => {
     if (left) return;
-    if (game) leave = draw(context, game);
+    if (game?.bot) leave = draw(context, game, game.bot);
     else replace({ name: 'home' });
   }, (error: unknown) => {
     console.error('game failed', error);
@@ -30,13 +30,13 @@ export const showGame = (id: string): Screen => (context) => {
   };
 };
 
-function draw(context: Context, found: Game): () => void {
+function draw(context: Context, found: Game, bot: BotProfile): () => void {
   const { app, t, play, back, replace } = context;
   let game = found;
   let left = false;
   let failed = false;
   let unsaved = false;
-  const botName = t(`bot.${game.bot}`);
+  const botName = t(`bot.${bot}`);
 
   const boardElement = el('div', { className: 'board' });
   boardElement.setAttribute('aria-label', t('game.board'));
@@ -180,7 +180,7 @@ function draw(context: Context, found: Game): () => void {
   retry.onclick = () => void botTurn();
   again.onclick = async () => {
     try {
-      const { id } = await play.start(game.humanColor === 'w' ? 'b' : 'w', game.bot);
+      const { id } = await play.start(game.humanColor === 'w' ? 'b' : 'w', bot);
       if (!left) replace({ name: 'game', id });
     } catch (error) {
       console.error('start failed', error);

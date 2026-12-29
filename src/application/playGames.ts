@@ -40,7 +40,7 @@ export class PlayGames {
    *                  meanwhile (resigned, or left), and the answer is dropped
    */
   async botMove(game: Game, isCurrent: () => boolean): Promise<Game | null> {
-    if (game.isOver || game.isHumanTurn) throw new Error("Not the bot's turn");
+    if (!game.bot || game.isOver || game.isHumanTurn) throw new Error("Not the bot's turn");
     const uci = await this.bots.chooseMove(game.position, game.bot);
     return isCurrent() ? this.saved(game.play(uci, this.now())) : null;
   }

@@ -118,7 +118,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 /* Screens with a way back */
 .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.bar h1 { font-size: 1.15rem; }
+.bar h1 { min-width: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 .back { width: 48px; padding: 0 0 4px; font-size: 1.8rem; line-height: 1; }
 
 /* Game: the board runs edge to edge on a phone. */
@@ -172,6 +172,20 @@ select { min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(
 .result .lost { color: var(--magenta); }
 .result .drawn { color: var(--text-muted); }
 
+/* Import and export */
+.stacked .answers { flex-direction: column; }
+.stacked .answers .quiet { margin: 0; }
+.import { display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; }
+textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: 0.9rem/1.45 ui-monospace, "Roboto Mono", monospace; resize: vertical; }
+.check { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; }
+.check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--cyan); }
+.import progress { margin: 0; }
+.report { display: grid; gap: 10px; }
+.failures { margin: 0; padding-left: 20px; color: var(--text-muted); }
+.failures:empty { display: none; }
+.history strong { overflow-wrap: anywhere; }
+
 /* Replay: the board stays in sight while the review and the moves scroll under it. */
 @media (min-height: 640px) and (orientation: portrait) {
   .pinned { position: sticky; top: var(--inset-top); z-index: 2; box-shadow: 0 6px 12px var(--bg); }
@@ -210,7 +224,7 @@ select { min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(
 .graph .cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--violet); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, table td { padding: 7px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.14); font-weight: 400; text-align: left; }
-thead th { color: var(--text-muted); }
+thead th { color: var(--text-muted); overflow-wrap: anywhere; vertical-align: bottom; }
 thead th, tbody td { width: 5.5em; text-align: right; }
 
 /* Speed */
@@ -220,7 +234,8 @@ progress::-webkit-progress-value { background: var(--cyan); transition: width 0.
 .results { display: grid; gap: 12px; margin: 20px 0; }
 .results div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .results dt { color: var(--text-muted); }
-.results dd { margin: 0; font-size: 1.4rem; font-weight: 700; white-space: nowrap; }
-.help + button, .status ~ .primary { width: 100%; }
+.results dd { margin: 0; text-align: right; }
+.results .main dd { font-size: 1.4rem; font-weight: 700; white-space: nowrap; }
+.column { display: grid; gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
