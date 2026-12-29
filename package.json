@@ -1,7 +1,7 @@
 {
   "name": "kopi-chess-android",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Kopi Chess for Android: five bots, history and game review, fully offline",
   "license": "GPL-3.0-or-later",
   "type": "module",
