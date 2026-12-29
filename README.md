@@ -10,7 +10,7 @@ anterior, la que juega a través del PC, desinstálala antes.
 
 ## Estado
 
-En desarrollo (0.3.0). El plan está en [`docs/plan.md`](docs/plan.md).
+En desarrollo (0.3.1). El plan está en [`docs/plan.md`](docs/plan.md).
 
 - [x] Reglas completas, comprobadas con *perft*
 - [x] Los cinco bots: Peón, Caballo, Alfil, Torre y Dama
