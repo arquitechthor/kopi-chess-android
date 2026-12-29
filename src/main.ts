@@ -125,7 +125,7 @@ start().catch((error: unknown) => {
   app.textContent = t('error.storage');
 });
 
-// Start the engine now, so the first move against BISHOP, ROOK or QUEEN does not wait for it.
+// Start the engine now, so the first move against ROOK or QUEEN does not wait for it.
 engine.start().then(
   (name) => console.info(`engine ready: ${name}`),
   (error: unknown) => console.error('engine failed to start', error));

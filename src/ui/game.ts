@@ -144,7 +144,7 @@ function draw(context: Context, found: Game, bot: BotProfile): () => void {
     // Let the person's own move be drawn before a bot that thinks on this thread.
     const pause = new Promise((resolve) => setTimeout(resolve, MIN_THINKING_MS));
     try {
-      if (game.bot === 'PAWN' || game.bot === 'KNIGHT') await pause;
+      if (game.bot !== 'ROOK' && game.bot !== 'QUEEN') await pause;
       const next = await play.botMove(asked, isCurrent);
       if (!next) return;
       await pause;

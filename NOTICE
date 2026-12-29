@@ -2,13 +2,13 @@ Kopi Chess for Android
 Copyright (C) 2026 Héctor Guzmán
 Licensed under the GNU General Public License, version 3 (see LICENSE).
 
-The rules, the PAWN and KNIGHT bots and the bots' settings are ported from
+The rules, the PAWN bot, the search of KNIGHT and BISHOP and the review are ported from
 Kopi Chess (https://github.com/arquitechthor/kopi-chess), GPL-3.0.
 
 It includes the following third-party work.
 
 Stockfish 19, as Stockfish.js 19.0.1 (lite, single-threaded WebAssembly build)
-  The engine behind BISHOP, ROOK and QUEEN, by the Stockfish developers;
+  The engine behind ROOK, QUEEN and the game review, by the Stockfish developers;
   WebAssembly port by Nathan Rugg. GPL-3.0.
   https://stockfishchess.org
   https://github.com/nmrugg/stockfish.js

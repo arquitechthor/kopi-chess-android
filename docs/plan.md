@@ -7,7 +7,7 @@ móvil: sin cuenta Kopi y sin conexión.
 
 | | Decisión |
 |---|---|
-| D1 | Peón y Caballo se portan de kopi-chess; Alfil, Torre y Dama usan Stockfish 19 *lite* dentro de la app. No importa que la Dama sea algo más débil que en el PC. |
+| D1 | Peón, Caballo y Alfil son bots propios; Torre y Dama usan Stockfish 19 *lite* limitado, dentro de la app. Cinco escalones parecidos, al alcance de una persona ([calibración](calibracion.md)). |
 | D2 | El repaso tiene un solo modo, el profundo: 500.000 nodos por posición, los mismos en todos los móviles. Puede ser lento (en el móvil más lento probado, unos 7 min por cada 40 jugadas); se muestra el progreso. Se piden 2 líneas, como en el PC, aunque solo se usa la primera: en 152 jugadas, comparado con 4 millones de nodos, distinguir error de no error coincidió un 95 % con 2 líneas y un 93 % con 1 (que tarda un 28 % menos). |
 | D3 | Un repaso hecho se guarda y no se repite. |
 | D4 | Se importa y exporta PGN. |
@@ -30,5 +30,5 @@ móvil: sin cuenta Kopi y sin conexión.
    importarla en otro móvil. Las etiquetas `Kopi…` y `[%line]` son nuestras; otros
    programas las ignoran. Las partidas ajenas no cuentan en las estadísticas. No
    se importan partidas que empiezan en otra posición (etiqueta `FEN`).
-5. **Publicación:** recalibrar los bots con el motor *lite*, firma y ficha de
-   Google Play.
+5. **Calibración** (hecha): [`calibracion.md`](calibracion.md).
+6. **Publicación:** firma y ficha de Google Play.

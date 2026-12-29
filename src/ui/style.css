@@ -80,6 +80,7 @@ button.quiet { width: 100%; margin-top: 12px; border-color: transparent; backgro
 
 .new-game { display: grid; gap: 20px; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ladder { margin-bottom: 10px; }
 .option {
   position: relative;
   display: flex;

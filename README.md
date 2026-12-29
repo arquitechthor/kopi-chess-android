@@ -10,7 +10,7 @@ anterior, la que juega a través del PC, desinstálala antes.
 
 ## Estado
 
-En desarrollo (0.4.1). El plan está en [`docs/plan.md`](docs/plan.md).
+En desarrollo (0.5.0). El plan está en [`docs/plan.md`](docs/plan.md).
 
 - [x] Reglas completas, comprobadas con *perft*
 - [x] Los cinco bots: Peón, Caballo, Alfil, Torre y Dama
@@ -40,6 +40,7 @@ Node 24:
 npm ci
 npm run dev     # la app en el navegador
 npm test        # reglas, bots y partidas, con el Stockfish real
+npm run calibrate # los bots juegan entre sí para medir sus niveles
 npm run openings  # regenera public/openings.tsv desde data/openings
 npm run build   # comprobación de tipos y compilación
 ```

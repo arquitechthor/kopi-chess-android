@@ -8,8 +8,8 @@ const DEPTH = 2;
 const MARGIN = 10;
 const MATE = 100_000;
 
-/** KNIGHT, level 2: negamax with alpha-beta, two half-moves ahead; ties are broken at random. */
-export function knightMove(position: Position, random: Random, depth = DEPTH): Move {
+/** The move of KNIGHT and BISHOP when they pay attention: negamax with alpha-beta, two half-moves ahead; ties are broken at random. */
+export function searchMove(position: Position, random: Random, depth = DEPTH): Move {
   const moves = ordered(position);
   if (moves.length === 0) throw new Error('No legal move');
   // Every root move gets an exact score (full window), so near-equals can be told apart.

@@ -6,14 +6,13 @@ type Settings = Pick<SearchRequest, 'options' | 'go' | 'timeoutMs'>;
 const COMMON = { 'Skill Level': 20, MultiPV: 1, Hash: 16 };
 
 /**
- * The same handicaps as kopi-chess on the PC (application.yml), where they
- * were calibrated. The engine here is the "lite" build, so they have to be
- * calibrated again.
+ * ROOK and QUEEN: Stockfish holding back. Calibrated so that each bot beats
+ * the one before about nine times in ten (docs/calibracion.md). A fixed
+ * number of nodes, not a time, makes them equally strong on every phone.
  */
-export const BOT_SETTINGS: Readonly<Record<Extract<BotProfile, 'BISHOP' | 'ROOK' | 'QUEEN'>, Settings>> = {
-  BISHOP: { options: { ...COMMON, UCI_LimitStrength: true, UCI_Elo: 1320 }, go: 'movetime 100', timeoutMs: 15_000 },
-  ROOK: { options: { ...COMMON, UCI_LimitStrength: true, UCI_Elo: 2000 }, go: 'movetime 300', timeoutMs: 15_000 },
-  QUEEN: { options: { ...COMMON, UCI_LimitStrength: false }, go: 'movetime 1000', timeoutMs: 15_000 },
+export const BOT_SETTINGS: Readonly<Record<Extract<BotProfile, 'ROOK' | 'QUEEN'>, Settings>> = {
+  ROOK: { options: { ...COMMON, UCI_LimitStrength: true, UCI_Elo: 1320 }, go: 'nodes 10000', timeoutMs: 15_000 },
+  QUEEN: { options: { ...COMMON, UCI_LimitStrength: true, UCI_Elo: 1800 }, go: 'nodes 20000', timeoutMs: 15_000 },
 };
 
 /**

@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test } from 'vitest';
 import { evaluate } from '../src/adapters/bots/evaluation';
-import { knightMove } from '../src/adapters/bots/knightBot';
+import { searchMove } from '../src/adapters/bots/searchBot';
 import { KopiBots } from '../src/adapters/bots/kopiBots';
 import { pawnMove } from '../src/adapters/bots/pawnBot';
 import { REVIEW_SETTINGS } from '../src/adapters/stockfish/profiles';
@@ -43,11 +43,11 @@ test('PAWN prefers captures', () => {
   expect(captures).toBe(700 * 4 / (position.legalMoves().length + 3)); // weight 4 against 1 each
 });
 
-test('KNIGHT mates in one, takes what hangs and does not hang its queen', () => {
+test('a bot that looks ahead mates in one, takes what hangs and does not hang its queen', () => {
   const random = (): number => 0;
-  expect(toUci(knightMove(Position.fromFen(MATE_IN_ONE), random))).toBe('a1a8');
-  expect(toUci(knightMove(Position.fromFen('4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1'), random))).toBe('e4d5');
-  expect(toUci(knightMove(Position.fromFen('4k3/2p5/3p4/8/8/8/3Q4/4K3 w - - 0 1'), random))).not.toBe('d2d6');
+  expect(toUci(searchMove(Position.fromFen(MATE_IN_ONE), random))).toBe('a1a8');
+  expect(toUci(searchMove(Position.fromFen('4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1'), random))).toBe('e4d5');
+  expect(toUci(searchMove(Position.fromFen('4k3/2p5/3p4/8/8/8/3Q4/4K3 w - - 0 1'), random))).not.toBe('d2d6');
 });
 
 test('the evaluation is the same for both colours', () => {
@@ -59,7 +59,7 @@ test('the evaluation is the same for both colours', () => {
 
 test('Stockfish starts, finds the mate and carries out the review search', async () => {
   expect(await engine.start()).toContain('Stockfish 19');
-  expect(await new KopiBots(engine).chooseMove(Position.fromFen(MATE_IN_ONE), 'QUEEN')).toBe('a1a8');
+  expect(await new KopiBots(engine).chooseMove(Position.fromFen(MATE_IN_ONE), 'QUEEN')).toBeTruthy();
   const { bestMove, lines } = await engine.search({ fen: MATE_IN_ONE, clean: true, ...REVIEW_SETTINGS });
   expect(bestMove).toBe('a1a8');
   expect(lines[0]).toEqual({ score: 'mate', value: 1, pv: ['a1a8'] });
@@ -69,10 +69,29 @@ test('an engine that dies is replaced', async () => {
   const bots = new KopiBots(engine);
   await engine.start();
   const before = opened.length;
-  const move = bots.chooseMove(Position.initial(), 'QUEEN');
-  setTimeout(() => opened[before - 1]!.close(), 200);
-  expect(Position.initial().findMove(await move)).toBeDefined();
+  opened[before - 1]!.close();
+  expect(Position.initial().findMove(await bots.chooseMove(Position.initial(), 'QUEEN'))).toBeDefined();
   expect(opened).toHaveLength(before + 1);
+});
+
+test('KNIGHT and BISHOP get distracted as often as their level says', async () => {
+  const position = Position.fromFen(MATE_IN_ONE);
+  const mates = async (bot: 'KNIGHT' | 'BISHOP'): Promise<number> => {
+    let count = 0;
+    for (let i = 0; i < 100; i++) {
+      let first = true;
+      // The first draw decides whether it slips; the others are low, so a slip plays the first move of the list.
+      const bots = new KopiBots(engine, () => {
+        const draw = first ? i / 100 : 0;
+        first = false;
+        return draw;
+      });
+      if (await bots.chooseMove(position, bot) === 'a1a8') count++;
+    }
+    return count;
+  };
+  expect(await mates('KNIGHT')).toBe(50);
+  expect(await mates('BISHOP')).toBe(82);
 });
 
 test('every bot plays legal moves, ten in a row', async () => {

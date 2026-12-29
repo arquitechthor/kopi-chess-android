@@ -55,7 +55,7 @@ function draw({ app, t, play, go }: Context, games: readonly Game[], records: Bo
   const submit = el('button', { type: 'submit', className: 'primary' }, t('home.start'));
   const failure = el('p', { className: 'help', hidden: true }, t('error.storage'));
   const form = el('form', { className: 'new-game' },
-    el('fieldset', {}, el('legend', {}, t('home.new')), ...bots),
+    el('fieldset', {}, el('legend', {}, t('home.new')), el('p', { className: 'help caption ladder' }, t('home.ladder')), ...bots),
     el('fieldset', { className: 'segmented' }, el('legend', {}, t('home.color')), ...colors),
     submit, failure);
   form.onsubmit = async (event) => {

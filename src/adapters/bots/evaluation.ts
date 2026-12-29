@@ -1,7 +1,7 @@
 import type { Position } from '../../domain/chess/position';
 import { colorOf, fileOf, isOnBoard, rankOf, typeOf, type PieceType } from '../../domain/chess/types';
 
-// How good a position looks to KNIGHT, in centipawns, for the side to move:
+// How good a position looks to KNIGHT and BISHOP, in centipawns, for the side to move:
 // material plus where each piece stands. Ported from kopi-chess's Evaluation.
 
 export const VALUE: Readonly<Record<PieceType, number>> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
