@@ -11,3 +11,5 @@
 *.ico binary
 *.jar binary
 *.zip binary
+public/openings.tsv text eol=lf
+data/openings/*.tsv text eol=lf

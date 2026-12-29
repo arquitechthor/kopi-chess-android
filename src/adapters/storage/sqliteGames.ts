@@ -1,4 +1,4 @@
-import { emptyRecords, type BotRecords, type FinishedFilter, type GameRepository } from '../../application/ports';
+import { emptyRecords, type BotRecords, type FinishedFilter, type FinishedGame, type GameRepository } from '../../application/ports';
 import type { Color } from '../../domain/chess/types';
 import { resultOf, type BotProfile, type GameRecord, type Termination } from '../../domain/game/game';
 import type { Database, Statement, Value } from './database';
@@ -19,6 +19,28 @@ const MIGRATIONS: readonly (readonly string[])[] = [
        CHECK ((finished_at IS NULL) = (result IS NULL) AND (result IS NULL) = (termination IS NULL))
      )`,
     'CREATE INDEX game_finished_at ON game (finished_at)',
+  ],
+  [
+    `CREATE TABLE review (
+       game_id        TEXT PRIMARY KEY NOT NULL,
+       engine         TEXT NOT NULL,
+       nodes          INTEGER NOT NULL,
+       started_at     TEXT NOT NULL,
+       completed_at   TEXT,
+       opening_eco    TEXT,
+       opening_name   TEXT,
+       book_plies     INTEGER,
+       white_accuracy REAL,
+       black_accuracy REAL
+     )`,
+    // 'cp 34', 'mate -3' or 'checkmate w', from White's side; the best line in UCI.
+    `CREATE TABLE verdict (
+       game_id    TEXT NOT NULL,
+       ply        INTEGER NOT NULL,
+       evaluation TEXT NOT NULL,
+       line       TEXT NOT NULL,
+       PRIMARY KEY (game_id, ply)
+     )`,
   ],
 ];
 
@@ -57,7 +79,7 @@ export class SqliteGames implements GameRepository {
     return rows.map(toRecord);
   }
 
-  async finished({ bot, result }: FinishedFilter, offset: number, limit: number): Promise<readonly GameRecord[]> {
+  async finished({ bot, result }: FinishedFilter, offset: number, limit: number): Promise<readonly FinishedGame[]> {
     const conditions = ['finished_at IS NOT NULL', 'deleted = 0'];
     const params: string[] = [];
     if (bot) {
@@ -69,10 +91,11 @@ export class SqliteGames implements GameRepository {
       params.push(result);
     }
     const rows = await this.database.query(
-      `SELECT * FROM game WHERE ${conditions.join(' AND ')} ORDER BY finished_at DESC, id
+      `SELECT game.*, CASE human_color WHEN 'w' THEN white_accuracy ELSE black_accuracy END AS accuracy
+       FROM game LEFT JOIN review ON review.game_id = game.id WHERE ${conditions.join(' AND ')} ORDER BY finished_at DESC, id
        LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)`,
       [...params, String(limit), String(offset)]);
-    return rows.map(toRecord);
+    return rows.map((row) => ({ ...toRecord(row), accuracy: row['accuracy'] === null ? null : Number(row['accuracy']) }));
   }
 
   async records(): Promise<BotRecords> {
@@ -86,9 +109,13 @@ export class SqliteGames implements GameRepository {
     return records;
   }
 
-  /** Forgets the moves but keeps the row, so the record against the bot stays as it was. */
+  /** Forgets the moves and the review but keeps the row, so the record against the bot stays as it was. */
   delete(id: string): Promise<void> {
-    return this.database.write([{ sql: "UPDATE game SET deleted = 1, moves = '' WHERE id = ?", params: [id] }]);
+    return this.database.write([
+      { sql: "UPDATE game SET deleted = 1, moves = '' WHERE id = ?", params: [id] },
+      { sql: 'DELETE FROM verdict WHERE game_id = ?', params: [id] },
+      { sql: 'DELETE FROM review WHERE game_id = ?', params: [id] },
+    ]);
   }
 }
 

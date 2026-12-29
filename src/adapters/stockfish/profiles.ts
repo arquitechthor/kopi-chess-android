@@ -16,9 +16,14 @@ export const BOT_SETTINGS: Readonly<Record<Extract<BotProfile, 'BISHOP' | 'ROOK'
   QUEEN: { options: { ...COMMON, UCI_LimitStrength: false }, go: 'movetime 1000', timeoutMs: 15_000 },
 };
 
-/** The review's budget: a fixed number of nodes, as on the PC, so a slower phone takes longer but judges the same. */
+/**
+ * The review's budget: a fixed number of nodes, so a slower phone takes
+ * longer but judges the same. 500,000 is the person's choice
+ * (docs/plan.md, D2).
+ */
+export const REVIEW_NODES = 500_000;
 export const REVIEW_SETTINGS: Settings = {
-  options: { 'Skill Level': 20, UCI_LimitStrength: false, MultiPV: 2, Hash: 64 },
-  go: 'nodes 1000000',
+  options: { 'Skill Level': 20, UCI_LimitStrength: false, MultiPV: 1, Hash: 64 },
+  go: `nodes ${REVIEW_NODES}`,
   timeoutMs: 180_000,
 };

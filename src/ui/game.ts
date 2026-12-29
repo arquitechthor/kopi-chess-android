@@ -46,15 +46,19 @@ function draw(context: Context, found: Game): () => void {
   moves.setAttribute('aria-label', t('game.moves'));
   const resign = el('button', { type: 'button', className: 'danger' }, t('game.resign'));
   const retry = el('button', { type: 'button', className: 'primary' }, t('game.retry'));
-  const again = el('button', { type: 'button', className: 'primary' }, t('game.again'));
-  const replay = el('button', { type: 'button', onclick: () => replace({ name: 'replay', id: game.id }) }, t('game.replay'));
+  const again = el('button', { type: 'button' }, t('game.again'));
+  const review = el('button', { type: 'button', className: 'primary' }, t('review.start.button'));
+  review.onclick = () => {
+    context.review.request(game.id);
+    replace({ name: 'replay', id: game.id });
+  };
   const dialog = el('dialog');
 
   app.replaceChildren(
     bar(t('game.versus', botName), t('common.back'), back),
     el('div', { className: 'board-wrap' }, boardElement),
     status,
-    el('div', { className: 'actions' }, retry, again, replay, resign),
+    el('div', { className: 'actions' }, retry, review, again, resign),
     moves,
     dialog);
 
@@ -82,7 +86,8 @@ function draw(context: Context, found: Game): () => void {
     status.classList.toggle('final', game.isOver);
     status.classList.toggle('thinking', !game.isOver && !game.isHumanTurn && !failed);
     resign.hidden = game.isOver;
-    again.hidden = replay.hidden = !game.isOver;
+    again.hidden = !game.isOver;
+    review.hidden = !game.isOver || game.moves.length === 0;
     retry.hidden = !failed;
     moves.replaceChildren(...moveRows(game.moves).map((row) => el('li', {},
       el('span', { className: 'number' }, `${row.number}.`),

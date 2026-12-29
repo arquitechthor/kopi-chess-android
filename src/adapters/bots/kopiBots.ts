@@ -17,9 +17,9 @@ export class KopiBots implements BotPlayer {
     const request = { fen: position.toFen(), ...BOT_SETTINGS[bot] };
     let uci: string;
     try {
-      uci = await this.engine.search(request);
+      uci = (await this.engine.search(request)).bestMove;
     } catch {
-      uci = await this.engine.search(request); // once more, on a fresh engine
+      uci = (await this.engine.search(request)).bestMove; // once more, on a fresh engine
     }
     if (!position.findMove(uci)) throw new Error(`The engine chose ${uci}, not a legal move in ${request.fen}`);
     return uci;

@@ -16,6 +16,20 @@ export interface SearchRequest {
   readonly clean?: boolean;
 }
 
+/** The engine's last full word on one of the lines it was asked for, for the side to move. */
+export interface UciLine {
+  readonly score: 'cp' | 'mate';
+  readonly value: number;
+  readonly pv: readonly string[];
+}
+
+export interface SearchResult {
+  readonly bestMove: string;
+  readonly lines: readonly UciLine[];
+}
+
+const INFO = /^info .*?\bmultipv (\d+) score (cp|mate) (-?\d+) (?!lowerbound|upperbound).*? pv (.+)$/;
+
 const START_TIMEOUT_MS = 30_000;
 
 /**
@@ -39,8 +53,7 @@ export class UciEngine {
     });
   }
 
-  /** The best move, in UCI. */
-  search(request: SearchRequest): Promise<string> {
+  search(request: SearchRequest): Promise<SearchResult> {
     return this.enqueue(async () => {
       const transport = await this.ensureStarted();
       if (request.clean) transport.send('ucinewgame');
@@ -48,17 +61,29 @@ export class UciEngine {
         transport.send(`setoption name ${name} value ${value}`);
       }
       await this.exchange(['isready'], (line) => line === 'readyok', START_TIMEOUT_MS);
+      const lines: UciLine[] = [];
       const answer = await this.exchange(
-        [`position fen ${request.fen}`, `go ${request.go}`], (line) => line.startsWith('bestmove'), request.timeoutMs);
+        [`position fen ${request.fen}`, `go ${request.go}`], (line) => {
+          const info = INFO.exec(line);
+          if (info) lines[Number(info[1]) - 1] = { score: info[2] as 'cp' | 'mate', value: Number(info[3]), pv: info[4]!.split(' ') };
+          return line.startsWith('bestmove');
+        }, request.timeoutMs);
       const move = answer.split(/\s+/)[1];
       if (!move || move === '(none)') throw new Error(`No move in ${request.fen}`);
-      return move;
+      return { bestMove: move, lines };
     });
   }
 
   /** Ends the running search early; its promise still resolves, with the best move so far. */
   stop(): void {
     this.transport?.send('stop');
+  }
+
+  /** Ends the engine and frees its memory; a running search fails. The next request starts a new one. */
+  close(): void {
+    const failure = this.failure;
+    this.discard();
+    failure?.(new Error('The engine was closed'));
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {

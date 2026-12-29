@@ -60,7 +60,9 @@ test('the evaluation is the same for both colours', () => {
 test('Stockfish starts, finds the mate and carries out the review search', async () => {
   expect(await engine.start()).toContain('Stockfish 19');
   expect(await new KopiBots(engine).chooseMove(Position.fromFen(MATE_IN_ONE), 'QUEEN')).toBe('a1a8');
-  expect(await engine.search({ fen: MATE_IN_ONE, clean: true, ...REVIEW_SETTINGS })).toBe('a1a8');
+  const { bestMove, lines } = await engine.search({ fen: MATE_IN_ONE, clean: true, ...REVIEW_SETTINGS });
+  expect(bestMove).toBe('a1a8');
+  expect(lines[0]).toEqual({ score: 'mate', value: 1, pv: ['a1a8'] });
 });
 
 test('an engine that dies is replaced', async () => {

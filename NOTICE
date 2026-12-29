@@ -22,3 +22,10 @@ Chessground 9
 Capacitor
   The Android shell, by Ionic. MIT.
   https://github.com/ionic-team/capacitor
+
+lichess-org/chess-openings
+  Opening names, ECO codes and moves, by Lichess and its contributors.
+  CC0 1.0 (public domain): credited although not required.
+  https://github.com/lichess-org/chess-openings
+  Commit a6189a30dc273ccb21fc2536a9a2fefd5592a67a, in data/openings/;
+  public/openings.tsv is made from it.

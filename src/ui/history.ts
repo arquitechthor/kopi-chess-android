@@ -1,5 +1,5 @@
-import type { FinishedFilter } from '../application/ports';
-import { BOTS, resultOf, type BotProfile, type GameRecord, type Result } from '../domain/game/game';
+import type { FinishedFilter, FinishedGame } from '../application/ports';
+import { BOTS, resultOf, type BotProfile, type Result } from '../domain/game/game';
 import type { Screen } from './context';
 import { bar, botGlyph, el } from './dom';
 import { countMoves } from './board';
@@ -37,14 +37,16 @@ export const showHistory: Screen = ({ app, t, lang, games, go, back }) => {
 
   const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  function row(game: GameRecord): HTMLElement {
+  function row(game: FinishedGame): HTMLElement {
     const outcome = resultOf(game)!;
     return el('li', {}, el('button', { type: 'button', className: 'choice', onclick: () => go({ name: 'replay', id: game.id }) },
       botGlyph(game.bot),
       el('span', { className: 'option-text' },
         el('strong', {}, `${t(`bot.${game.bot}`)} · ${t(`color.${game.humanColor}`).toLowerCase()}`),
         el('small', {}, `${date.format(new Date(game.finishedAt!))} · ${t('history.length', String(countMoves(game.moves.length)))}`)),
-      el('span', { className: `result ${outcome}` }, t(`result.${outcome}`))));
+      el('span', { className: 'result' },
+        el('strong', { className: outcome }, t(`result.${outcome}`)),
+        ...(game.accuracy === null ? [] : [el('small', {}, `${Math.round(game.accuracy)} %`)]))));
   }
 
   async function load(fromStart: boolean): Promise<void> {

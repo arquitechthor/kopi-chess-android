@@ -2,7 +2,7 @@ import { measureSpeed } from '../application/measureSpeed';
 import type { Screen } from './context';
 import { bar, el } from './dom';
 
-export const showSpeed: Screen = ({ app, t, lang, deepSearch, stopEngine, back }) => {
+export const showSpeed: Screen = ({ app, t, lang, deepSearch, back }) => {
   let left = false;
   const start = el('button', { type: 'button', className: 'primary' }, t('speed.start'));
   const progress = el('progress', { hidden: true });
@@ -36,6 +36,7 @@ export const showSpeed: Screen = ({ app, t, lang, deepSearch, stopEngine, back }
         el('div', {}, el('dt', {}, t('speed.perPosition')), el('dd', {}, duration(result.secondsPerPosition))),
         el('div', {}, el('dt', {}, t('speed.perGame')), el('dd', {}, duration(result.secondsPerGame))));
       results.hidden = false;
+      deepSearch.close();
     } catch (error) {
       if (left) return;
       console.error('speed test failed', error);
@@ -48,6 +49,6 @@ export const showSpeed: Screen = ({ app, t, lang, deepSearch, stopEngine, back }
 
   return () => {
     left = true;
-    stopEngine();
+    deepSearch.close();
   };
 };

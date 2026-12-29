@@ -1,5 +1,6 @@
-import { emptyRecords, type BotRecords, type FinishedFilter, type GameRepository } from '../../application/ports';
+import { emptyRecords, type BotRecords, type FinishedFilter, type FinishedGame, type GameRepository } from '../../application/ports';
 import { resultOf, type GameRecord } from '../../domain/game/game';
+import { LocalReviews } from './localReviews';
 
 const KEY = 'kopi-chess.games.v1';
 
@@ -26,11 +27,13 @@ export class LocalGames implements GameRepository {
     return this.kept().filter((game) => !game.finishedAt);
   }
 
-  async finished({ bot, result }: FinishedFilter, offset: number, limit: number): Promise<readonly GameRecord[]> {
+  async finished({ bot, result }: FinishedFilter, offset: number, limit: number): Promise<readonly FinishedGame[]> {
+    const reviews = new LocalReviews(this.storage).all();
     return this.kept()
       .filter((game) => game.finishedAt && (!bot || game.bot === bot) && (!result || resultOf(game) === result))
       .sort((a, b) => b.finishedAt!.localeCompare(a.finishedAt!) || a.id.localeCompare(b.id))
-      .slice(offset, offset + limit);
+      .slice(offset, offset + limit)
+      .map((game) => ({ ...game, accuracy: reviews[game.id]?.result?.accuracy[game.humanColor] ?? null }));
   }
 
   async records(): Promise<BotRecords> {
@@ -44,6 +47,7 @@ export class LocalGames implements GameRepository {
 
   async delete(id: string): Promise<void> {
     this.write(this.all().map((game) => (game.id === id ? { ...game, deleted: true, moves: [] } : game)));
+    new LocalReviews(this.storage).delete(id);
   }
 
   /** Everything version 0.1 saved, for moving it to SQLite. */

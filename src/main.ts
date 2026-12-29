@@ -6,13 +6,17 @@ import { Capacitor } from '@capacitor/core';
 import { KopiBots } from './adapters/bots/kopiBots';
 import { androidDatabase } from './adapters/storage/androidDatabase';
 import { LocalGames } from './adapters/storage/localGames';
+import { LocalReviews } from './adapters/storage/localReviews';
 import { openSqliteGames } from './adapters/storage/openGames';
-import { REVIEW_SETTINGS } from './adapters/stockfish/profiles';
-import { UciEngine } from './adapters/stockfish/uciEngine';
+import { SqliteReviews } from './adapters/storage/sqliteReviews';
+import { readIndex } from './adapters/openings/openingBook';
+import { keepScreenOn } from './adapters/screen';
+import { StockfishReview } from './adapters/stockfish/stockfishReview';
+import { UciEngine, type UciTransport } from './adapters/stockfish/uciEngine';
 import { workerTransport } from './adapters/stockfish/workerTransport';
-import type { DeepSearch } from './application/measureSpeed';
-import type { GameRepository } from './application/ports';
+import type { GameRepository, OpeningBook, ReviewRepository } from './application/ports';
 import { PlayGames } from './application/playGames';
+import { ReviewGames } from './application/reviewGames';
 import type { Context, Route, Screen } from './ui/context';
 import { showGame } from './ui/game';
 import { showHome } from './ui/home';
@@ -26,12 +30,10 @@ import { showSpeed } from './ui/speed';
 const lang = pickLang(navigator.languages);
 document.documentElement.lang = lang;
 
-const engine = new UciEngine(() => workerTransport('./engine/stockfish.js'));
-const deepSearch: DeepSearch = {
-  analyse: async (position) => {
-    await engine.search({ fen: position.toFen(), clean: true, ...REVIEW_SETTINGS });
-  },
-};
+const openWorker = (): UciTransport => workerTransport('./engine/stockfish.js');
+const engine = new UciEngine(openWorker);
+/** Reviews have an engine of their own, so a bot never waits behind them. */
+const reviewEngine = (): StockfishReview => new StockfishReview(new UciEngine(openWorker));
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const t = translator(lang);
@@ -61,20 +63,34 @@ function show(route: Route): void {
 }
 
 /** SQLite in the app; the browser's storage under `npm run dev`. */
-async function openGames(): Promise<GameRepository> {
+async function openStorage(): Promise<{ games: GameRepository; reviews: ReviewRepository }> {
   const local = new LocalGames(localStorage);
-  return Capacitor.isNativePlatform() ? openSqliteGames(androidDatabase(), local) : local;
+  if (!Capacitor.isNativePlatform()) return { games: local, reviews: new LocalReviews(localStorage) };
+  const database = androidDatabase();
+  return { games: await openSqliteGames(database, local), reviews: new SqliteReviews(database) };
+}
+
+async function loadBook(): Promise<OpeningBook> {
+  const response = await fetch('./openings.tsv');
+  if (!response.ok) throw new Error(`No opening book: ${response.status}`);
+  return readIndex(await response.text());
 }
 
 async function start(): Promise<void> {
-  const games = await openGames();
+  const { games, reviews } = await openStorage();
+  const now = (): string => new Date().toISOString();
+  const review = new ReviewGames(games, reviews, reviewEngine(), loadBook, now,
+    (working) => {
+      if (Capacitor.isNativePlatform()) keepScreenOn(working);
+    });
   context = {
     app,
     t,
     lang,
-    play: new PlayGames(new KopiBots(engine), games, () => new Date().toISOString(), () => crypto.randomUUID()),
+    play: new PlayGames(new KopiBots(engine), games, now, () => crypto.randomUUID()),
     games,
-    deepSearch,
+    review,
+    deepSearch: reviewEngine(),
     stopEngine: () => engine.stop(),
     // Each screen is a history entry, so Android's back button walks back.
     go(route) {
@@ -92,6 +108,7 @@ async function start(): Promise<void> {
   history.replaceState({ name: 'home' } satisfies Route, '');
   show({ name: 'home' });
   console.info(`storage ready: ${(await games.inProgress()).length} in progress`);
+  await review.resume();
 }
 
 start().catch((error: unknown) => {

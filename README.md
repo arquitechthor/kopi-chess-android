@@ -10,7 +10,7 @@ anterior, la que juega a través del PC, desinstálala antes.
 
 ## Estado
 
-En desarrollo (0.2.0). El plan está en [`docs/plan.md`](docs/plan.md).
+En desarrollo (0.3.0). El plan está en [`docs/plan.md`](docs/plan.md).
 
 - [x] Reglas completas, comprobadas con *perft*
 - [x] Los cinco bots: Peón, Caballo, Alfil, Torre y Dama
@@ -18,7 +18,7 @@ En desarrollo (0.2.0). El plan está en [`docs/plan.md`](docs/plan.md).
 - [x] Ganadas, perdidas y tablas contra cada bot
 - [x] Medidor de velocidad del motor
 - [x] Historial en SQLite: filtrar, ver jugada a jugada y borrar
-- [ ] Repaso de cada partida
+- [x] Repaso: veredicto de cada jugada, la mejor alternativa, precisión, apertura y gráfica
 - [ ] Importar y exportar PGN
 
 ## Cómo está hecho
@@ -40,6 +40,7 @@ Node 24:
 npm ci
 npm run dev     # la app en el navegador
 npm test        # reglas, bots y partidas, con el Stockfish real
+npm run openings  # regenera public/openings.tsv desde data/openings
 npm run build   # comprobación de tipos y compilación
 ```
 
@@ -51,7 +52,8 @@ cd android && ./gradlew assembleDebug
 ```
 
 La CI, además, instala el APK en un emulador sin red y comprueba que la app
-abre, que Stockfish arranca y que una partida sigue ahí tras cerrarla.
+abre, que Stockfish arranca y que una partida sigue ahí tras cerrarla
+y que se repasa.
 
 ## Licencia
 

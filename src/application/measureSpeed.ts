@@ -3,7 +3,9 @@ import { Position } from '../domain/chess/position';
 /** One deep search, as the review will do for every position of a game. */
 export interface DeepSearch {
   /** Searches one position with the review's budget. */
-  analyse(position: Position): Promise<void>;
+  analyse(position: Position): Promise<unknown>;
+  /** Ends the engine, and the search it may be running. */
+  close(): void;
 }
 
 export interface SpeedResult {
@@ -24,7 +26,7 @@ export const SAMPLE = [
 
 /** Times the review's search on this phone. */
 export async function measureSpeed(
-  search: DeepSearch, clock: () => number, onProgress: (done: number, total: number) => void,
+  search: Pick<DeepSearch, 'analyse'>, clock: () => number, onProgress: (done: number, total: number) => void,
 ): Promise<SpeedResult> {
   const started = clock();
   for (const [index, fen] of SAMPLE.entries()) {
