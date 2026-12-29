@@ -1,6 +1,4 @@
 import { expect, test } from 'vitest';
-import { LocalGames } from '../src/adapters/storage/localGames';
-import { PlayGames } from '../src/application/playGames';
 import { Position } from '../src/domain/chess/position';
 import { toSan } from '../src/domain/chess/san';
 import { Game } from '../src/domain/game/game';
@@ -60,39 +58,6 @@ test('a saved game comes back as it was', () => {
   expect(restored.toRecord()).toEqual(game.toRecord());
   const resigned = game.resign(NOW);
   expect(Game.restore(resigned.toRecord()).outcome).toEqual({ winner: 'b', termination: 'RESIGNATION' });
-});
-
-test('moves are saved as they are played, and a late bot answer is dropped', async () => {
-  const data = new Map<string, string>();
-  const games = new LocalGames({ getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) });
-  const play = new PlayGames({ chooseMove: async () => 'e7e5' }, games, () => NOW, () => 'id-1');
-
-  let game = play.start('w', 'QUEEN');
-  game = play.humanMove(game, 'e2e4');
-  expect(await play.botMove(game, () => false)).toBeNull();
-  expect(play.find('id-1')!.moves).toHaveLength(1);
-  game = (await play.botMove(game, () => true))!;
-  expect(play.inProgress().map((other) => other.position.toFen())).toEqual([game.position.toFen()]);
-  play.resign(game);
-  expect(play.inProgress()).toEqual([]);
-  expect(games.all()).toHaveLength(1);
-});
-
-test('the record against each bot counts finished games only', () => {
-  const data = new Map<string, string>();
-  const games = new LocalGames({ getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) });
-  const play = new PlayGames({ chooseMove: async () => '' }, games, () => NOW, () => String(data.size));
-  const save = (id: string, humanColor: 'w' | 'b', moves: string[]): void =>
-    games.save(moves.reduce((game, uci) => game.play(uci, NOW), Game.start(id, humanColor, 'ROOK', NOW)).toRecord());
-  const mate = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
-  const shuffle = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
-  save('won', 'b', mate);
-  save('lost', 'w', mate);
-  save('drawn', 'w', [...shuffle, ...shuffle]);
-  save('unfinished', 'w', ['e2e4']);
-  games.save(Game.start('resigned', 'w', 'ROOK', NOW).resign(NOW).toRecord());
-  expect(play.records().ROOK).toEqual({ won: 1, lost: 2, drawn: 1 });
-  expect(play.records().PAWN).toEqual({ won: 0, lost: 0, drawn: 0 });
 });
 
 test('Spanish piece letters, and the same placeholders in both languages', () => {

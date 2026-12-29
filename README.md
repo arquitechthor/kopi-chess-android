@@ -10,14 +10,14 @@ anterior, la que juega a través del PC, desinstálala antes.
 
 ## Estado
 
-Prototipo (0.1.0). El plan está en [`docs/plan.md`](docs/plan.md).
+En desarrollo (0.2.0). El plan está en [`docs/plan.md`](docs/plan.md).
 
 - [x] Reglas completas, comprobadas con *perft*
 - [x] Los cinco bots: Peón, Caballo, Alfil, Torre y Dama
 - [x] Las partidas se guardan y se retoman
 - [x] Ganadas, perdidas y tablas contra cada bot
 - [x] Medidor de velocidad del motor
-- [ ] Historial
+- [x] Historial en SQLite: filtrar, ver jugada a jugada y borrar
 - [ ] Repaso de cada partida
 - [ ] Importar y exportar PGN
 
@@ -27,7 +27,8 @@ TypeScript y Capacitor, con arquitectura hexagonal:
 
 - `src/domain`: reglas, notación y partida. Sin dependencias.
 - `src/application`: casos de uso y puertos.
-- `src/adapters`: bots, Stockfish (WebAssembly en un Web Worker) y guardado.
+- `src/adapters`: bots, Stockfish (WebAssembly en un Web Worker) y guardado (SQLite de Android,
+  con un plugin propio: `DatabasePlugin.java`).
 - `src/ui`: las pantallas, en español e inglés.
 - `src/main.ts`: donde se conecta todo.
 
@@ -50,7 +51,7 @@ cd android && ./gradlew assembleDebug
 ```
 
 La CI, además, instala el APK en un emulador sin red y comprueba que la app
-abre y que Stockfish arranca.
+abre, que Stockfish arranca y que una partida sigue ahí tras cerrarla.
 
 ## Licencia
 

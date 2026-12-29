@@ -3,9 +3,9 @@ import type { Key } from 'chessground/types';
 import type { PromotionType } from '../domain/chess/types';
 import type { Game } from '../domain/game/game';
 import { cgColor, destinations, moveRows, promotions } from './board';
-import type { Screen } from './context';
-import { bar, el } from './dom';
-import { localSan, type T } from './i18n';
+import type { Context, Screen } from './context';
+import { ask, bar, el, TEXT_STYLE } from './dom';
+import { localSan, outcomeLine } from './i18n';
 
 /** The quick bots answer in no time: wait a little, so the person sees each move happen. */
 const MIN_THINKING_MS = 450;
@@ -14,14 +14,28 @@ const PIECE_GLYPHS: Readonly<Record<PromotionType, string>> = { q: 'â™›', r: 'â™
 
 export const showGame = (id: string): Screen => (context) => {
   const { app, t, play, back, replace } = context;
-  const found = play.find(id);
-  if (!found) {
-    replace({ name: 'home' });
-    return () => undefined;
-  }
-  let game: Game = found;
+  let left = false;
+  let leave = (): void => undefined;
+  play.find(id).then((game) => {
+    if (left) return;
+    if (game) leave = draw(context, game);
+    else replace({ name: 'home' });
+  }, (error: unknown) => {
+    console.error('game failed', error);
+    if (!left) app.replaceChildren(bar(t('app.title'), t('common.back'), back), el('p', { className: 'help' }, t('error.storage')));
+  });
+  return () => {
+    left = true;
+    leave();
+  };
+};
+
+function draw(context: Context, found: Game): () => void {
+  const { app, t, play, back, replace } = context;
+  let game = found;
   let left = false;
   let failed = false;
+  let unsaved = false;
   const botName = t(`bot.${game.bot}`);
 
   const boardElement = el('div', { className: 'board' });
@@ -33,14 +47,14 @@ export const showGame = (id: string): Screen => (context) => {
   const resign = el('button', { type: 'button', className: 'danger' }, t('game.resign'));
   const retry = el('button', { type: 'button', className: 'primary' }, t('game.retry'));
   const again = el('button', { type: 'button', className: 'primary' }, t('game.again'));
-  const home = el('button', { type: 'button', onclick: back }, t('common.back'));
+  const replay = el('button', { type: 'button', onclick: () => replace({ name: 'replay', id: game.id }) }, t('game.replay'));
   const dialog = el('dialog');
 
   app.replaceChildren(
     bar(t('game.versus', botName), t('common.back'), back),
     el('div', { className: 'board-wrap' }, boardElement),
     status,
-    el('div', { className: 'actions' }, retry, again, home, resign),
+    el('div', { className: 'actions' }, retry, again, replay, resign),
     moves,
     dialog);
 
@@ -68,7 +82,7 @@ export const showGame = (id: string): Screen => (context) => {
     status.classList.toggle('final', game.isOver);
     status.classList.toggle('thinking', !game.isOver && !game.isHumanTurn && !failed);
     resign.hidden = game.isOver;
-    again.hidden = home.hidden = !game.isOver;
+    again.hidden = replay.hidden = !game.isOver;
     retry.hidden = !failed;
     moves.replaceChildren(...moveRows(game.moves).map((row) => el('li', {},
       el('span', { className: 'number' }, `${row.number}.`),
@@ -78,6 +92,7 @@ export const showGame = (id: string): Screen => (context) => {
   }
 
   function statusLine(): string {
+    if (unsaved) return t('error.storage');
     if (game.outcome) return outcomeLine(game, t);
     if (failed) return t('game.botFailed', botName);
     if (!game.isHumanTurn) return t('game.thinking', botName);
@@ -96,13 +111,27 @@ export const showGame = (id: string): Screen => (context) => {
       }
       uci += piece;
     }
-    game = play.humanMove(game, uci);
-    render();
+    await change(() => play.humanMove(game, uci));
     void botTurn();
   }
 
+  /** Makes a change to the game once it is saved; if it cannot be, the game stays as it was. */
+  async function change(next: () => Promise<Game>): Promise<void> {
+    try {
+      const changed = await next();
+      if (left) return;
+      game = changed;
+      unsaved = false;
+    } catch (error) {
+      console.error('the game was not saved', error);
+      if (left) return;
+      unsaved = true;
+    }
+    render();
+  }
+
   async function botTurn(): Promise<void> {
-    if (game.isOver || game.isHumanTurn) return;
+    if (left || game.isOver || game.isHumanTurn) return;
     failed = false;
     render();
     const asked = game;
@@ -114,7 +143,7 @@ export const showGame = (id: string): Screen => (context) => {
       const next = await play.botMove(asked, isCurrent);
       if (!next) return;
       await pause;
-      if (left) return;
+      if (!isCurrent()) return; // resigned meanwhile
       game = next;
     } catch (error) {
       if (!isCurrent()) return;
@@ -125,39 +154,35 @@ export const showGame = (id: string): Screen => (context) => {
   }
 
   function askPromotion(options: readonly PromotionType[]): Promise<PromotionType | null> {
-    return ask(t('game.promotion'), 'promotion', options.map((piece) => {
+    return ask(dialog, t('game.promotion'), 'promotion', options.map((piece) => {
       const button = el('button', { type: 'button', className: `piece ${cgColor(game.humanColor)}`, value: piece },
-        PIECE_GLYPHS[piece] + '\uFE0E');
+        PIECE_GLYPHS[piece] + TEXT_STYLE);
       button.setAttribute('aria-label', t(`piece.${piece}`));
       return button;
     })) as Promise<PromotionType | null>;
   }
 
-  /** A modal question: the value of the button pressed, or null if it was dismissed. */
-  function ask(question: string, className: string, buttons: HTMLButtonElement[]): Promise<string | null> {
-    return new Promise((resolve) => {
-      dialog.className = className;
-      dialog.returnValue = '';
-      for (const button of buttons) button.onclick = () => dialog.close(button.value);
-      dialog.replaceChildren(el('p', {}, question), el('div', { className: 'answers' }, ...buttons));
-      dialog.onclose = () => resolve(dialog.returnValue || null);
-      dialog.showModal();
-    });
-  }
-
   resign.onclick = async () => {
-    const answer = await ask(t('game.resignAsk'), 'confirm', [
+    const answer = await ask(dialog, t('game.resignAsk'), 'confirm', [
       el('button', { type: 'button', value: '' }, t('common.cancel')),
       el('button', { type: 'button', value: 'resign', className: 'danger' }, t('game.resign')),
     ]);
     if (answer !== 'resign' || left || game.isOver) return;
-    game = play.resign(game);
     failed = false;
     context.stopEngine();
-    render();
+    await change(() => play.resign(game));
   };
   retry.onclick = () => void botTurn();
-  again.onclick = () => replace({ name: 'game', id: play.start(game.humanColor === 'w' ? 'b' : 'w', game.bot).id });
+  again.onclick = async () => {
+    try {
+      const { id } = await play.start(game.humanColor === 'w' ? 'b' : 'w', game.bot);
+      if (!left) replace({ name: 'game', id });
+    } catch (error) {
+      console.error('start failed', error);
+      unsaved = true;
+      render();
+    }
+  };
 
   render();
   void botTurn();
@@ -168,10 +193,4 @@ export const showGame = (id: string): Screen => (context) => {
     if (dialog.open) dialog.close();
     board.destroy();
   };
-};
-
-export function outcomeLine(game: Pick<Game, 'outcome' | 'humanColor'>, t: T): string {
-  const { winner, termination } = game.outcome!;
-  const key = winner === null ? 'outcome.draw' : winner === game.humanColor ? 'outcome.win' : 'outcome.lose';
-  return t(key, t(`termination.${termination}`));
 }

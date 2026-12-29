@@ -25,6 +25,9 @@ export function promotions(position: Position, from: string, to: string): Promot
     .flatMap((move) => (move.promotion ? [move.promotion] : []));
 }
 
+/** Half-moves to moves, as people count them. */
+export const countMoves = (plies: number): number => Math.ceil(plies / 2);
+
 export interface MoveRow {
   readonly number: number;
   readonly white: string;

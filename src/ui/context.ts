@@ -1,14 +1,16 @@
 import type { PlayGames } from '../application/playGames';
+import type { GameRepository } from '../application/ports';
 import type { DeepSearch } from '../application/measureSpeed';
 import type { Lang, T } from './i18n';
 
-export type Route = { name: 'home' } | { name: 'game'; id: string } | { name: 'speed' };
+export type Route = { name: 'home' } | { name: 'game'; id: string } | { name: 'history' } | { name: 'replay'; id: string } | { name: 'speed' };
 
 export interface Context {
   readonly app: HTMLElement;
   readonly t: T;
   readonly lang: Lang;
   readonly play: PlayGames;
+  readonly games: GameRepository;
   readonly deepSearch: DeepSearch;
   /** Ends whatever the engine is searching: nobody waits for it any more. */
   stopEngine(): void;

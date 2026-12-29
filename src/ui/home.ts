@@ -1,18 +1,36 @@
-import { BOTS, type BotProfile } from '../domain/game/game';
+import type { BotRecords } from '../application/ports';
+import { BOTS, type BotProfile, type Game } from '../domain/game/game';
 import type { Color } from '../domain/chess/types';
-import type { Screen } from './context';
-import { el } from './dom';
+import type { Context, Screen } from './context';
+import { botGlyph, el } from './dom';
+import type { T } from './i18n';
 
-const GLYPHS: Readonly<Record<BotProfile, string>> = { PAWN: '♟', KNIGHT: '♞', BISHOP: '♝', ROOK: '♜', QUEEN: '♛' };
-const TEXT_STYLE = '\uFE0E'; // the plain glyph, never the emoji
 const LAST_CHOICE = 'kopi-chess.last-choice.v1';
 
 type ColorChoice = Color | 'random';
 
-export const showHome: Screen = ({ app, t, play, go }) => {
+export const showHome: Screen = (context) => {
+  const { app, t, play, games } = context;
+  let left = false;
+  Promise.all([play.inProgress(), games.records()]).then(
+    ([started, records]) => {
+      if (!left) draw(context, started, records);
+    },
+    (error: unknown) => {
+      console.error('home failed', error);
+      if (!left) app.replaceChildren(top(t), el('p', { className: 'help' }, t('error.storage')));
+    });
+  return () => {
+    left = true;
+  };
+};
+
+function top(t: T): HTMLElement {
+  return el('header', { className: 'top' }, el('h1', {}, t('app.title')), el('p', {}, t('app.tagline')));
+}
+
+function draw({ app, t, play, go }: Context, games: readonly Game[], records: BotRecords): void {
   const last = lastChoice();
-  const games = play.inProgress();
-  const records = play.records();
   const recordLine = (bot: BotProfile): string[] => {
     const { won, lost, drawn } = records[bot];
     return won + lost + drawn > 0 ? [t('home.record', String(won), String(lost), String(drawn))] : [];
@@ -22,39 +40,48 @@ export const showHome: Screen = ({ app, t, play, go }) => {
     el('h2', {}, t('home.resume')),
     el('ul', { className: 'games' }, ...games.map((game) => el('li', {},
       el('button', { type: 'button', className: 'choice', onclick: () => go({ name: 'game', id: game.id }) },
-        el('span', { className: 'glyph', ariaHidden: 'true' }, GLYPHS[game.bot] + TEXT_STYLE),
+        botGlyph(game.bot),
         t('home.gameLine', t(`bot.${game.bot}`), t(`color.${game.humanColor}`).toLowerCase(), String(game.position.fullmoveNumber)))))));
 
   const bots = BOTS.map((bot) => el('label', { className: 'option' },
     el('input', { type: 'radio', name: 'bot', value: bot, checked: bot === last.bot }),
-    el('span', { className: 'glyph', ariaHidden: 'true' }, GLYPHS[bot] + TEXT_STYLE),
+    botGlyph(bot),
     el('span', { className: 'option-text' }, el('strong', {}, t(`bot.${bot}`)), el('small', {}, t(`bot.${bot}.about`)),
       ...recordLine(bot).map((line) => el('small', { className: 'record' }, line)))));
   const colors = (['w', 'random', 'b'] as const).map((color) => el('label', {},
     el('input', { type: 'radio', name: 'color', value: color, checked: color === last.color }),
     el('span', {}, t(`color.${color}`))));
 
+  const submit = el('button', { type: 'submit', className: 'primary' }, t('home.start'));
+  const failure = el('p', { className: 'help', hidden: true }, t('error.storage'));
   const form = el('form', { className: 'new-game' },
     el('fieldset', {}, el('legend', {}, t('home.new')), ...bots),
     el('fieldset', { className: 'segmented' }, el('legend', {}, t('home.color')), ...colors),
-    el('button', { type: 'submit', className: 'primary' }, t('home.start')));
-  form.onsubmit = (event) => {
+    submit, failure);
+  form.onsubmit = async (event) => {
     event.preventDefault();
     const data = new FormData(form);
     const bot = data.get('bot') as BotProfile;
     const choice = data.get('color') as ColorChoice;
     remember({ bot, color: choice });
     const color: Color = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
-    go({ name: 'game', id: play.start(color, bot).id });
+    submit.disabled = true;
+    try {
+      go({ name: 'game', id: (await play.start(color, bot)).id });
+    } catch (error) {
+      console.error('start failed', error);
+      submit.disabled = false;
+      failure.hidden = false;
+    }
   };
 
   app.replaceChildren(
-    el('header', { className: 'top' }, el('h1', {}, t('app.title')), el('p', {}, t('app.tagline'))),
+    top(t),
     resume,
     form,
+    el('button', { type: 'button', className: 'wide', onclick: () => go({ name: 'history' }) }, t('home.history')),
     el('button', { type: 'button', className: 'quiet', onclick: () => go({ name: 'speed' }) }, t('home.speed')));
-  return () => undefined;
-};
+}
 
 function lastChoice(): { bot: BotProfile; color: ColorChoice } {
   try {

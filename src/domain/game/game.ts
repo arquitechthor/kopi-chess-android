@@ -19,6 +19,9 @@ export interface Outcome {
   readonly termination: Termination;
 }
 
+/** How it went for the person. */
+export type Result = 'won' | 'lost' | 'drawn';
+
 export interface PlayedMove {
   readonly uci: string;
   readonly san: string;
@@ -35,6 +38,11 @@ export interface GameRecord {
   /** Kept beside the moves so that lists and records need not replay every game. */
   readonly outcome: Outcome | null;
   readonly moves: readonly string[];
+}
+
+export function resultOf({ outcome, humanColor }: Pick<GameRecord, 'outcome' | 'humanColor'>): Result | null {
+  if (!outcome) return null;
+  return outcome.winner === null ? 'drawn' : outcome.winner === humanColor ? 'won' : 'lost';
 }
 
 /** A game between the person and a bot. Immutable: every change gives a new game. */
@@ -75,6 +83,16 @@ export class Game {
       outcome: this.outcome,
       moves: this.moves.map((move) => move.uci),
     };
+  }
+
+  /** The starting position and the one after each move. */
+  positions(): Position[] {
+    const positions = [Position.initial()];
+    for (const { uci } of this.moves) {
+      const position = positions[positions.length - 1]!;
+      positions.push(position.apply(position.findMove(uci)!));
+    }
+    return positions;
   }
 
   get isOver(): boolean {

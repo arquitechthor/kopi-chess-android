@@ -18,8 +18,8 @@ móvil: sin cuenta Kopi y sin conexión.
 ## Fases
 
 1. **Prototipo jugable** (hecho): reglas, cinco bots, guardar y retomar, medidor
-   de velocidad. Falta medir en un móvil real.
-2. **Historial:** pasar las partidas a SQLite; lista con filtros por bot y
+   de velocidad.
+2. **Historial** (hecho): partidas en SQLite; lista con filtros por bot y
    resultado; ver una partida jugada a jugada; borrar (sin que cambien las
    estadísticas).
 3. **Repaso:** portar el clasificador, la precisión y las aperturas. Cada

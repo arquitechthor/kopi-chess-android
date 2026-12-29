@@ -1,3 +1,5 @@
+import type { Game } from '../domain/game/game';
+
 // English and Spanish, by the phone's language.
 
 const en = {
@@ -9,6 +11,7 @@ const en = {
   'home.color': 'Your colour',
   'home.record': 'Won {0} · Lost {1} · Drawn {2}',
   'home.start': 'Play',
+  'home.history': 'Game history',
   'home.speed': 'Measure this phone’s speed',
   'common.back': 'Back',
   'common.cancel': 'Cancel',
@@ -50,6 +53,29 @@ const en = {
   'termination.INSUFFICIENT_MATERIAL': 'Neither side can mate.',
   'termination.THREEFOLD_REPETITION': 'Threefold repetition.',
   'termination.FIFTY_MOVE_RULE': 'Fifty-move rule.',
+  'game.replay': 'See the moves',
+  'history.title': 'Game history',
+  'history.bot': 'Bot',
+  'history.result': 'Result',
+  'history.allBots': 'All bots',
+  'history.allResults': 'All results',
+  'history.won': 'Won',
+  'history.lost': 'Lost',
+  'history.drawn': 'Drawn',
+  'history.length': '{0} moves',
+  'history.more': 'Show more',
+  'history.empty': 'Finished games will appear here.',
+  'history.noMatch': 'No games like that.',
+  'result.won': 'Won',
+  'result.lost': 'Lost',
+  'result.drawn': 'Draw',
+  'replay.first': 'Start',
+  'replay.previous': 'Previous move',
+  'replay.next': 'Next move',
+  'replay.last': 'End',
+  'replay.delete': 'Delete game',
+  'replay.deleteAsk': 'Delete this game? It cannot be undone. Your record against the bot stays the same.',
+  'error.storage': 'The games could not be read or saved. Close the app and open it again.',
   'speed.title': 'Engine speed',
   'speed.about': 'Searches four positions as deeply as the game review will (one million nodes each) and works out how long reviewing a whole game would take. Keep the app open meanwhile.',
   'speed.start': 'Start',
@@ -75,6 +101,7 @@ const es: Record<MessageKey, string> = {
   'home.color': 'Tu color',
   'home.record': 'Ganadas {0} · Perdidas {1} · Tablas {2}',
   'home.start': 'Jugar',
+  'home.history': 'Historial de partidas',
   'home.speed': 'Medir la velocidad de este móvil',
   'common.back': 'Volver',
   'common.cancel': 'Cancelar',
@@ -116,6 +143,29 @@ const es: Record<MessageKey, string> = {
   'termination.INSUFFICIENT_MATERIAL': 'Nadie puede dar mate.',
   'termination.THREEFOLD_REPETITION': 'Triple repetición.',
   'termination.FIFTY_MOVE_RULE': 'Regla de los cincuenta movimientos.',
+  'game.replay': 'Ver las jugadas',
+  'history.title': 'Historial de partidas',
+  'history.bot': 'Bot',
+  'history.result': 'Resultado',
+  'history.allBots': 'Todos los bots',
+  'history.allResults': 'Todas',
+  'history.won': 'Ganadas',
+  'history.lost': 'Perdidas',
+  'history.drawn': 'Tablas',
+  'history.length': '{0} jugadas',
+  'history.more': 'Ver más',
+  'history.empty': 'Aquí aparecerán las partidas terminadas.',
+  'history.noMatch': 'No hay partidas así.',
+  'result.won': 'Ganada',
+  'result.lost': 'Perdida',
+  'result.drawn': 'Tablas',
+  'replay.first': 'Inicio',
+  'replay.previous': 'Jugada anterior',
+  'replay.next': 'Jugada siguiente',
+  'replay.last': 'Final',
+  'replay.delete': 'Borrar partida',
+  'replay.deleteAsk': '¿Borrar esta partida? No se puede deshacer. Tu balance contra el bot no cambia.',
+  'error.storage': 'No se han podido leer o guardar las partidas. Cierra la app y vuelve a abrirla.',
   'speed.title': 'Velocidad del motor',
   'speed.about': 'Busca en cuatro posiciones con la misma profundidad que tendrá el repaso (un millón de nodos cada una) y calcula cuánto tardaría en repasar una partida entera. Mantén la app abierta mientras tanto.',
   'speed.start': 'Empezar',
@@ -147,4 +197,10 @@ const SPANISH_LETTERS: Readonly<Record<string, string>> = { N: 'C', B: 'A', R: '
 /** SAN with the language's piece letters: `Nf3` is `Cf3` in Spanish. */
 export function localSan(san: string, lang: Lang): string {
   return lang === 'es' && !san.startsWith('O') ? san.replace(/[NBRQK]/g, (letter) => SPANISH_LETTERS[letter]!) : san;
+}
+
+export function outcomeLine(game: Pick<Game, 'outcome' | 'humanColor'>, t: T): string {
+  const { winner, termination } = game.outcome!;
+  const key = winner === null ? 'outcome.draw' : winner === game.humanColor ? 'outcome.win' : 'outcome.lose';
+  return t(key, t(`termination.${termination}`));
 }

@@ -1,29 +1,70 @@
-import type { GameRepository } from '../../application/ports';
-import type { GameRecord } from '../../domain/game/game';
+import { emptyRecords, type BotRecords, type FinishedFilter, type GameRepository } from '../../application/ports';
+import { resultOf, type GameRecord } from '../../domain/game/game';
 
 const KEY = 'kopi-chess.games.v1';
 
-/**
- * Games in the WebView's own storage, inside the app's private data. Enough
- * for the prototype; the history phase moves them to SQLite.
- */
-export class LocalGames implements GameRepository {
-  constructor(private readonly storage: Pick<Storage, 'getItem' | 'setItem'>) {}
+type Stored = GameRecord & { readonly deleted?: boolean };
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-  all(): readonly GameRecord[] {
+/** Games in the browser's storage: for `npm run dev`, and where version 0.1 of the app kept them. */
+export class LocalGames implements GameRepository {
+  constructor(private readonly storage: Store) {}
+
+  async save(game: GameRecord): Promise<void> {
+    const games = this.all();
+    const index = games.findIndex((other) => other.id === game.id);
+    if (index < 0) games.unshift(game);
+    else games[index] = game;
+    this.write(games);
+  }
+
+  async find(id: string): Promise<GameRecord | undefined> {
+    return this.kept().find((game) => game.id === id);
+  }
+
+  async inProgress(): Promise<readonly GameRecord[]> {
+    return this.kept().filter((game) => !game.finishedAt);
+  }
+
+  async finished({ bot, result }: FinishedFilter, offset: number, limit: number): Promise<readonly GameRecord[]> {
+    return this.kept()
+      .filter((game) => game.finishedAt && (!bot || game.bot === bot) && (!result || resultOf(game) === result))
+      .sort((a, b) => b.finishedAt!.localeCompare(a.finishedAt!) || a.id.localeCompare(b.id))
+      .slice(offset, offset + limit);
+  }
+
+  async records(): Promise<BotRecords> {
+    const records = emptyRecords();
+    for (const game of this.all()) {
+      const result = resultOf(game);
+      if (result && records[game.bot]) records[game.bot][result]++;
+    }
+    return records;
+  }
+
+  async delete(id: string): Promise<void> {
+    this.write(this.all().map((game) => (game.id === id ? { ...game, deleted: true, moves: [] } : game)));
+  }
+
+  /** Everything version 0.1 saved, for moving it to SQLite. */
+  all(): Stored[] {
     try {
       const games: unknown = JSON.parse(this.storage.getItem(KEY) ?? '[]');
-      return Array.isArray(games) ? (games as GameRecord[]) : [];
+      return Array.isArray(games) ? (games as Stored[]) : [];
     } catch {
       return [];
     }
   }
 
-  save(game: GameRecord): void {
-    const games = [...this.all()];
-    const index = games.findIndex((other) => other.id === game.id);
-    if (index < 0) games.unshift(game);
-    else games[index] = game;
+  clear(): void {
+    this.storage.removeItem(KEY);
+  }
+
+  private kept(): Stored[] {
+    return this.all().filter((game) => !game.deleted);
+  }
+
+  private write(games: readonly Stored[]): void {
     this.storage.setItem(KEY, JSON.stringify(games));
   }
 }
