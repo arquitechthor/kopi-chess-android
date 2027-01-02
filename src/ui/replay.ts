@@ -16,9 +16,20 @@ import { evalGraph, type EvalGraph } from './evalGraph';
 import { localSan, outcomeLine, type Lang } from './i18n';
 import { openingName } from './openingNames';
 
-const GLYPHS: Readonly<Record<Category, string>> = {
-  BOOK: '◆', BEST: '★', GOOD: '✓', INACCURACY: '?!', MISTAKE: '?', BLUNDER: '??', MISSED_MATE: '#',
+const GLYPHS: Readonly<Record<Exclude<Category, 'BOOK'>, string>> = {
+  BEST: '★', GOOD: '✓', INACCURACY: '?!', MISTAKE: '?', BLUNDER: '??', MISSED_MATE: '#',
 };
+
+/** An open book, in a 24 × 24 box. Drawn, not the 📖 emoji: it takes the category's colour and looks the same on every phone. */
+const BOOK_PATH = 'M11 6.4C9 4.8 5.8 4 1.5 4v14.5c4.3 0 7.5.6 9.5 2zM13 6.4c2-1.6 5.2-2.4 9.5-2.4v14.5c-4.3 0-7.5.6-9.5 2z';
+
+/** The category's mark, to go before its name or next to a move. */
+function glyph(category: Category): Node {
+  if (category !== 'BOOK') return document.createTextNode(GLYPHS[category]);
+  const template = document.createElement('template');
+  template.innerHTML = `<svg class="book" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${BOOK_PATH}"/></svg>`;
+  return template.content;
+}
 
 /** A finished game, move by move, with its review once there is one. */
 export const showReplay = (id: string): Screen => (context) => {
@@ -176,7 +187,7 @@ function draw(context: Context, game: Game, found: StoredReview | undefined): ()
     detail.replaceChildren(
       el('p', { className: 'verdict' },
         el('strong', {}, `${number} ${localSan(played.san, lang)}`),
-        el('span', { className: `cat cat-${category}` }, `${GLYPHS[category]} ${t(`category.${category}`)}`),
+        el('span', { className: `cat cat-${category}` }, glyph(category), ` ${t(`category.${category}`)}`),
         el('span', { className: 'evaluation' }, evaluationText(stored!.verdicts[ply]!.evaluation, lang))),
       el('p', { className: 'help' },
         missedMate !== null ? t('review.missedMate', String(missedMate), line.join(' '))
@@ -190,7 +201,7 @@ function draw(context: Context, game: Game, found: StoredReview | undefined): ()
       const category = reviews[at - 1]?.category;
       const mark = button.querySelector('.cat')!;
       mark.className = category ? `cat cat-${category}` : 'cat';
-      mark.textContent = category ? GLYPHS[category] : '';
+      mark.replaceChildren(...(category ? [glyph(category)] : []));
       if (category) mark.setAttribute('aria-label', t(`category.${category}`));
     });
     graph = null;
@@ -237,7 +248,7 @@ function draw(context: Context, game: Game, found: StoredReview | undefined): ()
       ...CATEGORIES.map((category) => ({ category, counts: sides.map((side) => count(category, side === 'w' ? 0 : 1)) }))
         .filter(({ counts }) => counts.some((value) => value > 0))
         .map(({ category, counts }) => row(
-          el('span', { className: `cat cat-${category}` }, `${GLYPHS[category]} ${t(`category.${category}`)}`), counts.map(String)))];
+          el('span', { className: `cat cat-${category}` }, glyph(category), ` ${t(`category.${category}`)}`), counts.map(String)))];
     return [
       graph.element,
       el('p', { className: 'help caption' }, t('review.graph')),
@@ -286,11 +297,14 @@ function draw(context: Context, game: Game, found: StoredReview | undefined): ()
 
 /** The category's mark in a corner of the square the move went to. One square is 100 × 100. */
 function badge(square: Key, category: Category): DrawShape {
+  const mark = category === 'BOOK'
+    ? `<path transform="translate(65.4 9.4) scale(1.05)" fill="currentColor" d="${BOOK_PATH}"/>`
+    : `<text x="78" y="22" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="800" fill="currentColor">${GLYPHS[category]}</text>`;
   return {
     orig: square,
     customSvg: {
       html: `<g class="cat-${category}"><circle cx="78" cy="22" r="19" fill="#070a14" stroke="currentColor" stroke-width="4"/>`
-        + `<text x="78" y="22" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="800" fill="currentColor">${GLYPHS[category]}</text></g>`,
+        + `${mark}</g>`,
     },
   };
 }

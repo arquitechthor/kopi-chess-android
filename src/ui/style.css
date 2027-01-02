@@ -209,6 +209,7 @@ textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-r
 .caption { font-size: 0.85rem; }
 .cat { font-weight: 650; }
 .move .cat { margin-left: 6px; }
+.cat .book { width: 1.05em; height: 1.05em; vertical-align: -0.16em; }
 .cat-BOOK { color: #94a3b8; }
 .cat-BEST { color: var(--cyan); }
 .cat-GOOD { color: #86efac; }
